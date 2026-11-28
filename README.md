@@ -1,7 +1,7 @@
 # Momentum AI — Enterprise MDM (customer knowledge graph)
 
 Master-data layer for **Momentum AI**, the GGU *Generative AI: Pre-Trained Models* group project.
-Owner: **Meera**. RAG plug-in used by **Anjuna**. Demo front end: **Shruti's Guide**. All data is synthetic.
+Owner: **Meera**. RAG plug-in used by **Anjuna**. Demo front end: **Shruti's Suggestions**. All data is synthetic.
 
 ## What is in this repo
 
