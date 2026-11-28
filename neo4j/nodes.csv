@@ -1,0 +1,83 @@
+id,kind,label,text
+topic:Retention,Topic,Retention,
+topic:Savings,Topic,Savings,
+topic:Home purchase,Topic,Home purchase,
+topic:Needs discovery,Topic,Needs discovery,
+topic:Business banking,Topic,Business banking,
+topic:Credit and borrowing,Topic,Credit and borrowing,
+GC-00001,Customer,Priya Nair (PN),
+CB-1001,SourceRecord,CB-1001,
+CRM-77,SourceRecord,CRM-77,
+consent:GC-00001:personalise,Consent,personalise,
+consent:GC-00001:offers,Consent,offers,
+consent:GC-00001:credit_contact,Consent,credit_contact,
+consent:GC-00001:linked_business,Consent,linked_business,
+GC-00002,Customer,Daniel Okafor (DO),
+CB-1002,SourceRecord,CB-1002,
+CRM-78,SourceRecord,CRM-78,
+consent:GC-00002:personalise,Consent,personalise,
+consent:GC-00002:offers,Consent,offers,
+consent:GC-00002:credit_contact,Consent,credit_contact,
+consent:GC-00002:linked_business,Consent,linked_business,
+GC-00003,Customer,Elena Rossi (ER),
+CB-1003,SourceRecord,CB-1003,
+CRM-79,SourceRecord,CRM-79,
+consent:GC-00003:personalise,Consent,personalise,
+consent:GC-00003:offers,Consent,offers,
+consent:GC-00003:credit_contact,Consent,credit_contact,
+consent:GC-00003:linked_business,Consent,linked_business,
+GC-00004,Customer,Tom Brennan (TB),
+CB-1004,SourceRecord,CB-1004,
+CRM-80,SourceRecord,CRM-80,
+consent:GC-00004:personalise,Consent,personalise,
+consent:GC-00004:offers,Consent,offers,
+consent:GC-00004:credit_contact,Consent,credit_contact,
+consent:GC-00004:linked_business,Consent,linked_business,
+GC-00005,Customer,Aisha Karim (AK),
+CB-1005,SourceRecord,CB-1005,
+CRM-81,SourceRecord,CRM-81,
+consent:GC-00005:personalise,Consent,personalise,
+consent:GC-00005:offers,Consent,offers,
+consent:GC-00005:credit_contact,Consent,credit_contact,
+consent:GC-00005:linked_business,Consent,linked_business,
+GC-00006,Customer,Omar Haddad (OH),
+CB-1006,SourceRecord,CB-1006,
+CB-1906,SourceRecord,CB-1906,
+CRM-82,SourceRecord,CRM-82,
+consent:GC-00006:personalise,Consent,personalise,
+consent:GC-00006:offers,Consent,offers,
+consent:GC-00006:credit_contact,Consent,credit_contact,
+consent:GC-00006:linked_business,Consent,linked_business,
+ACC-PN-CA,Account,Current account,
+ACC-PN-SV,Account,Easy-access saver,
+ACC-PN-CC,Account,Credit card,
+ACC-DO-CA,Account,Current account,
+ACC-DO-RS,Account,Regular saver,
+ACC-ER-CA,Account,Current account,
+ACC-ER-CC,Account,Credit card,
+ACC-ER-PL,Account,Personal loan,
+ACC-TB-CA,Account,Current account,
+ACC-BIZ-01,Account,Business current account,
+BIZ-01,Business,Brennan Trading LLC,
+ACC-AK-CA,Account,Current account,
+ACC-AK-PL,Account,Personal loan,
+ACC-OH-CA,Account,Current account,
+PN-1,Fact,PN-1,"Monthly salary of £3,850 has been paid into another bank since 28 Oct. It was paid here for 4 years."
+PN-2,Fact,PN-2,"Holds a current account, an easy-access saver (£12,400) and a credit card. Customer for 5 years."
+PN-3,Fact,PN-3,Easy-access saver pays 2.1%. The bank's 12-month fixed saver pays 4.3%.
+PN-4,Fact,PN-4,"Last contact: a marketing email 12 days ago, not opened. 1 contact in the last 30 days."
+DO-1,Fact,DO-1,"Savings grew from £9,200 to £31,500 over 8 months through monthly transfers."
+DO-2,Fact,DO-2,Payment of £420 to a property surveyor on 2 Nov.
+DO-3,Fact,DO-3,"Rent of £1,450 a month paid to the same landlord for 3 years."
+DO-4,Fact,DO-4,Current account in good standing: no arrears or overdraft use in 24 months.
+DO-5,Fact,DO-5,Customer for 6 years. Holds a current account and a regular saver.
+ER-1,Fact,ER-1,"A lump sum of £25,000 arrived on 15 Oct and is held in the current account."
+ER-2,Fact,ER-2,"Current account balance £48,200, earning 0.1% interest."
+ER-3,Fact,ER-3,"Holds a current account, a credit card and a personal loan with £6,000 remaining."
+ER-4,Fact,ER-4,Current account interest rate is 0.1% (variable).
+TB-1,Fact,TB-1,Holds a personal current account and is listed as owner of a linked small business.
+TB-2,Fact,TB-2,Business receipts into the linked business account were uneven over the last 3 months.
+AK-1,Fact,AK-1,Two missed loan repayments in the last 60 days.
+AK-2,Fact,AK-2,Customer flagged as needing extra support.
+OH-1,Fact,OH-1,Two core-banking records matched on national ID and merged into one golden record.
+OH-2,Fact,OH-2,Current address taken from the newer record (most recent source wins).

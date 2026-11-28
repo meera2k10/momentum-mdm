@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum AI — MDM customer graph</title>
+<script defer src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<style>
+  :root { --ink:#1f2933; --muted:#5f6b7a; --line:#d9dee5; --bg:#f6f7f9; --accent:#534AB7; --ok:#0F6E56; --no:#A32D2D; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:20px 28px 8px; }
+  h1 { font-size:22px; font-weight:600; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin:0; }
+  main { display:grid; grid-template-columns: 330px 1fr; gap:16px; padding:12px 28px 28px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h2 { font-size:15px; font-weight:600; margin:0 0 10px; }
+  select { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; font-size:14px; }
+  .toggle { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid #eef0f3; font-size:14px; }
+  .toggle input { width:18px; height:18px; }
+  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#FAEEDA; color:#633806; margin:2px 4px 2px 0; }
+  #graph { height:430px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid #eef0f3; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .ok { color:var(--ok); font-weight:600; } .no { color:var(--no); font-weight:600; }
+  .tiles { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:10px; }
+  .tile { border:1px solid var(--line); border-radius:8px; padding:10px; background:#fafbfc; }
+  .tile b { display:block; font-size:18px; } .tile span { font-size:12px; color:var(--muted); }
+  .muted { color:var(--muted); font-size:13px; }
+  .legend span { display:inline-flex; align-items:center; gap:4px; margin-right:10px; font-size:12px; color:var(--muted); }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Momentum AI — master data and customer graph</h1>
+  <p class="sub">Golden records, consent and the evidence register that the AI is allowed to use. All data is synthetic. Built by the MDM notebook; read by the RAG notebook from <code>mdm_export.json</code>.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Customer</h2>
+    <select id="cust"></select>
+    <p class="muted" id="meta"></p>
+    <h2 style="margin-top:14px">Consent (change it to test the policy)</h2>
+    <div id="consent"></div>
+    <div id="flags" style="margin-top:10px"></div>
+    <h2 style="margin-top:16px">Topics the AI may raise</h2>
+    <div id="topics" class="muted"></div>
+  </section>
+  <section style="display:grid; gap:16px">
+    <div class="card">
+      <h2>Customer knowledge graph</h2>
+      <div class="legend" id="legend"></div>
+      <div id="graph"></div>
+    </div>
+    <div class="card">
+      <h2>Evidence register — what the AI may see right now</h2>
+      <table><thead><tr><th>Fact ID</th><th>Fact</th><th>Source</th><th>Gate</th><th>Status</th></tr></thead><tbody id="facts"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Data quality</h2>
+      <div class="tiles" id="dq"></div>
+    </div>
+  </section>
+</main>
+<script>
+const COLOURS = {Customer:'#534AB7', SourceRecord:'#888780', Account:'#1D9E75', Business:'#D85A30', Fact:'#378ADD', Consent:'#BA7517', Topic:'#D4537E'};
+let MDM, GRAPH, network, state = {};
+
+function policyScope(cust, consent) {
+  const vulnerable = /in_arrears|needs_extra_support/.test(cust.flags);
+  const promo = new Set(MDM.promotional_topics);
+  const permitted = [], withheld = [];
+  for (const f of MDM.facts.filter(x => x.customer === cust.id)) {
+    if (f.consent_needed && !consent[f.consent_needed]) withheld.push([f, 'consent "' + f.consent_needed + '" is no']);
+    else if (vulnerable && promo.has(f.topic)) withheld.push([f, 'promotional topic blocked by vulnerability flag']);
+    else permitted.push(f);
+  }
+  const topics = MDM.topics.filter(t => !(vulnerable && promo.has(t)) && !(!consent.offers && promo.has(t))
+      && !(t === 'Business banking' && !consent.linked_business) && !(t === 'Credit and borrowing' && !consent.credit_contact));
+  return {permitted, withheld, topics};
+}
+
+function render() {
+  const cust = MDM.customers.find(c => c.id === document.getElementById('cust').value);
+  const consent = state[cust.id];
+  document.getElementById('meta').textContent = cust.golden_id + ' · ' + cust.scenario + ' · merged from ' + cust.source_records;
+  document.getElementById('consent').innerHTML = Object.entries(MDM.consent_flags).map(([k, label]) =>
+    `<label class="toggle"><span>${label}</span><input type="checkbox" data-flag="${k}" ${consent[k] ? 'checked' : ''}></label>`).join('');
+  document.querySelectorAll('#consent input').forEach(i => i.onchange = e => { state[cust.id][e.target.dataset.flag] = e.target.checked; render(); });
+  document.getElementById('flags').innerHTML = cust.flags === 'none' ? '<span class="muted">No vulnerability flags</span>'
+    : cust.flags.split(', ').map(f => `<span class="pill">${f.replace(/_/g, ' ')}</span>`).join('');
+  const r = policyScope(cust, consent);
+  document.getElementById('topics').textContent = r.topics.join(' · ') || 'none';
+  const rows = r.permitted.map(f => [f, null]).concat(r.withheld);
+  rows.sort((a, b) => a[0].fact_id.localeCompare(b[0].fact_id, undefined, {numeric: true}));
+  document.getElementById('facts').innerHTML = rows.map(([f, why]) => `<tr><td><b>${f.fact_id}</b></td><td>${f.text}</td>
+    <td>${f.source_system}<br><span class="muted">${f.source_ref} · ${f.as_of_days} d ago</span></td><td>${f.consent_needed || '—'}</td>
+    <td>${why ? '<span class="no">Withheld</span><br><span class="muted">' + why + '</span>' : '<span class="ok">Permitted</span>'}</td></tr>`).join('');
+  drawGraph(cust, consent, r);
+}
+
+function drawGraph(cust, consent, r) {
+  if (typeof vis === 'undefined') { document.getElementById('graph').innerHTML = '<p class="muted" style="padding:12px">Graph library could not load; the facts table below still works.</p>'; return; }
+  const keep = new Set([cust.golden_id]);
+  GRAPH.edges.forEach(e => { if (e.from === cust.golden_id) keep.add(e.to); });
+  GRAPH.edges.forEach(e => { if (keep.has(e.from) && e.from !== cust.golden_id && (e.rel === 'OWNS' || e.rel === 'ABOUT')) keep.add(e.to); });
+  const withheld = new Set(r.withheld.map(([f]) => f.fact_id));
+  const nodes = GRAPH.nodes.filter(n => keep.has(n.id)).map(n => {
+    let label = n.label, colour = COLOURS[n.kind] || '#999';
+    if (n.kind === 'Consent') { const flag = n.id.split(':').pop(); label = flag + (consent[flag] ? ' = yes' : ' = no'); if (!consent[flag]) colour = '#A32D2D'; }
+    if (n.kind === 'Fact' && withheld.has(n.id)) { colour = '#c9ced6'; label = n.label + ' (withheld)'; }
+    return {id: n.id, label, color: colour, shape: 'dot', size: n.kind === 'Customer' ? 26 : 14, font: {size: 13, color: '#1f2933'}, title: n.text || n.kind};
+  });
+  const edges = GRAPH.edges.filter(e => keep.has(e.from) && keep.has(e.to)).map(e => ({from: e.from, to: e.to, label: e.rel, arrows: 'to', font: {size: 9, color: '#8a94a0'}, color: '#c4cad3'}));
+  const data = {nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges)};
+  if (network) network.destroy();
+  network = new vis.Network(document.getElementById('graph'), data, {physics: {stabilization: true, barnesHut: {springLength: 120}}, interaction: {hover: true}});
+}
+
+window.addEventListener('load', () => Promise.all([fetch('mdm_export.json').then(r => r.json()), fetch('graph.json').then(r => r.json())]).then(([m, g]) => {
+  MDM = m; GRAPH = g;
+  MDM.customers.forEach(c => state[c.id] = Object.assign({}, c.consent));
+  document.getElementById('cust').innerHTML = MDM.customers.map(c => `<option value="${c.id}">${c.name} — ${c.scenario}</option>`).join('');
+  document.getElementById('cust').onchange = render;
+  document.getElementById('legend').innerHTML = Object.entries(COLOURS).map(([k, c]) => `<span><i class="dot" style="background:${c}"></i>${k}</span>`).join('') + '<span><i class="dot" style="background:#c9ced6"></i>Withheld fact</span>';
+  document.getElementById('dq').innerHTML = Object.entries(MDM.data_quality).map(([k, v]) => `<div class="tile"><b>${v}</b><span>${k}</span></div>`).join('');
+  render();
+}).catch(err => { document.querySelector('main').innerHTML = '<p class="card">Could not load mdm_export.json — open this page from GitHub Pages or a local web server, not as a file. (' + err + ')</p>'; }));
+</script>
+</body>
+</html>
