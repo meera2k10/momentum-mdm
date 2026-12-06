@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum AI — live call guide</title>
+<style>
+  :root { --ink:#1f2933; --muted:#5f6b7a; --line:#d9dee5; --bg:#f6f7f9; --accent:#534AB7; --ok:#0F6E56; --no:#A32D2D; --amber:#B4690E; --okbg:#E6F4EF; --nobg:#FBEAEA; --ambg:#FDF3E3; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:16px 24px 6px; display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; }
+  h1 { font-size:21px; font-weight:600; margin:0 0 3px; }
+  .sub { color:var(--muted); font-size:13px; margin:0; }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  select, button, input[type=text] { font:inherit; font-size:14px; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  button { cursor:pointer; } button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  main { display:grid; grid-template-columns: 1fr 1.05fr 1fr; gap:14px; padding:10px 24px 12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0; }
+  h2 { font-size:14px; font-weight:600; margin:0 0 8px; display:flex; justify-content:space-between; align-items:center; }
+  h2 small { font-weight:400; color:var(--muted); font-size:12px; }
+  .who { font-size:16px; font-weight:600; } .muted { color:var(--muted); font-size:12.5px; }
+  .fact { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:7px 0; font-size:13px; transition:all .5s; }
+  .fact .id { font-weight:700; font-size:12px; color:var(--accent); margin-right:6px; }
+  .fact .meta { display:block; color:var(--muted); font-size:11.5px; margin-top:3px; }
+  .fact.off { background:#eceef1; color:#9aa3ad; border-style:dashed; }
+  .fact.off .id { color:#9aa3ad; } .fact.off .lock { color:var(--no); font-weight:600; }
+  .fact.flash { box-shadow:0 0 0 3px #f0c36d; }
+  .consent { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eef0f3; font-size:13px; }
+  .tag { font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:999px; }
+  .tag.on { background:var(--okbg); color:var(--ok); } .tag.off { background:var(--nobg); color:var(--no); } .tag.pend { background:var(--ambg); color:var(--amber); }
+  .pending { background:var(--ambg); border:1px solid #f0c36d; border-radius:8px; padding:9px 10px; margin:8px 0; font-size:13px; }
+  .pending button { margin-top:6px; font-size:13px; padding:5px 10px; }
+  .suggest { border:2px solid var(--accent); border-radius:10px; padding:11px 12px; margin-top:8px; background:#F4F3FC; }
+  .suggest .label { font-size:11.5px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.04em; }
+  .suggest .product { font-size:15.5px; font-weight:600; margin:3px 0 5px; }
+  .suggest .say { font-size:13.5px; font-style:italic; }
+  .cite { display:inline-block; font-size:11.5px; font-weight:600; background:#fff; border:1px solid #cfcbef; color:var(--accent); padding:1px 7px; border-radius:6px; margin:5px 4px 0 0; }
+  .blocked { font-size:12.5px; color:var(--muted); margin-top:9px; } .blocked div { padding:3px 0; } .blocked b { color:var(--no); font-weight:600; }
+  #transcript { height:430px; overflow-y:auto; padding-right:4px; }
+  .line { margin:7px 0; font-size:13.5px; display:flex; gap:8px; }
+  .line .sp { flex:0 0 66px; font-weight:600; font-size:12px; padding-top:2px; }
+  .line.c .sp { color:#0E5A8A; } .line.r .sp { color:var(--muted); }
+  .line .tx { flex:1; } .line.c .tx { background:#EEF5FB; border-radius:8px; padding:6px 9px; }
+  .line.r .tx { padding:6px 0; }
+  .detect { display:block; font-size:11.5px; font-weight:600; margin-top:4px; }
+  .detect.no { color:var(--no); } .detect.ok { color:var(--ok); } .detect.am { color:var(--amber); }
+  .live { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--no); font-weight:600; }
+  .live i { width:8px; height:8px; border-radius:50%; background:var(--no); animation:p 1.2s infinite; }
+  @keyframes p { 50% { opacity:.2; } }
+  .say-box { display:flex; gap:6px; margin-top:8px; } .say-box input { flex:1; min-width:0; }
+  #log { margin:0 24px 24px; } #log table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  #log th, #log td { text-align:left; padding:6px; border-bottom:1px solid #eef0f3; vertical-align:top; } #log th { color:var(--muted); }
+  .legend { font-size:12px; color:var(--muted); margin:0 24px 6px; }
+  @media (max-width: 1050px) { main { grid-template-columns:1fr; } #transcript { height:280px; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Momentum AI — live call guide</h1>
+    <p class="sub">The left panel shows what the RM may use. It is greyed out by the customer's recorded consent. The right panel transcribes the call, and consent changes when the customer says so. The middle panel suggests the next product or question, citing its evidence. All data is synthetic.</p>
+  </div>
+  <div class="bar">
+    <select id="cust"></select>
+    <button id="play" class="primary">▶ Play call</button>
+    <button id="step">Next line</button>
+    <button id="reset">Reset</button>
+    <a href="index.html" class="muted">← MDM dashboard</a>
+  </div>
+</header>
+<p class="legend">Rule: the customer <b>withdrawing</b> consent applies at once. The customer <b>giving</b> consent is held as "pending" until the RM confirms it, so the AI never unlocks data on its own.</p>
+<main>
+  <section class="card">
+    <h2>Customer view <small>from MDM golden record</small></h2>
+    <div class="who" id="who"></div>
+    <div class="muted" id="whosub"></div>
+    <div id="flags"></div>
+    <div id="facts"></div>
+  </section>
+  <section class="card">
+    <h2>Consent now <small>latest event wins</small></h2>
+    <div id="consents"></div>
+    <div id="pend"></div>
+    <h2 style="margin-top:14px">AI suggestion <small>to move the conversation on</small></h2>
+    <div id="suggest"></div>
+  </section>
+  <section class="card">
+    <h2>Live transcript <span class="live" id="liveTag" style="visibility:hidden"><i></i>listening</span></h2>
+    <div id="transcript"></div>
+    <div class="say-box">
+      <input type="text" id="typed" placeholder="Type what the customer says…">
+      <button id="send">Add</button>
+      <button id="mic" title="Speech-to-text (Chrome / Edge)">🎤</button>
+    </div>
+    <div class="muted" id="micnote" style="margin-top:4px"></div>
+  </section>
+</main>
+<section class="card" id="log">
+  <h2>Decision record <small>what changed, why, and on whose say-so</small></h2>
+  <table><thead><tr><th>Time</th><th>Event</th><th>Detail</th><th>Evidence</th></tr></thead><tbody id="logbody"></tbody></table>
+</section>
+
+<script id="mdm-data" type="application/json">{"generated_at": "2026-11-27T10:00:00", "version": "1.0", "customers": [{"id": "PN", "golden_id": "GC-00001", "name": "Priya Nair", "consent": {"personalise": true, "offers": true, "credit_contact": true, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2024-01-05T09:00:00"}, {"flag": "offers", "value": true, "ts": "2024-01-05T09:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2024-01-05T09:00:00"}, {"flag": "linked_business", "value": false, "ts": "2024-01-05T09:00:00"}], "flags": "none", "scenario": "S1 Salary moved elsewhere", "source_records": "CB-1001, CRM-77"}, {"id": "DO", "golden_id": "GC-00002", "name": "Daniel Okafor", "consent": {"personalise": true, "offers": true, "credit_contact": true, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2023-06-01T10:00:00"}, {"flag": "offers", "value": true, "ts": "2023-06-01T10:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2023-06-01T10:00:00"}, {"flag": "linked_business", "value": false, "ts": "2023-06-01T10:00:00"}], "flags": "none", "scenario": "S2 Home purchase signals", "source_records": "CB-1002, CRM-78"}, {"id": "ER", "golden_id": "GC-00003", "name": "Elena Rossi", "consent": {"personalise": false, "offers": false, "credit_contact": true, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2022-02-10T12:00:00"}, {"flag": "offers", "value": true, "ts": "2022-02-10T12:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2022-02-10T12:00:00"}, {"flag": "linked_business", "value": false, "ts": "2022-02-10T12:00:00"}, {"flag": "personalise", "value": false, "ts": "2026-11-27T10:04:00"}, {"flag": "offers", "value": false, "ts": "2026-11-27T10:04:00"}], "flags": "none", "scenario": "S3 Consent withdrawn mid-call", "source_records": "CB-1003, CRM-79"}, {"id": "TB", "golden_id": "GC-00004", "name": "Tom Brennan", "consent": {"personalise": true, "offers": true, "credit_contact": true, "linked_business": true}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2025-03-03T08:00:00"}, {"flag": "offers", "value": true, "ts": "2025-03-03T08:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2025-03-03T08:00:00"}, {"flag": "linked_business", "value": true, "ts": "2025-03-03T08:00:00"}], "flags": "none", "scenario": "S4 Linked business data", "source_records": "CB-1004, CRM-80"}, {"id": "AK", "golden_id": "GC-00005", "name": "Aisha Karim", "consent": {"personalise": true, "offers": true, "credit_contact": true, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2024-09-09T11:00:00"}, {"flag": "offers", "value": true, "ts": "2024-09-09T11:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2024-09-09T11:00:00"}, {"flag": "linked_business", "value": false, "ts": "2024-09-09T11:00:00"}], "flags": "in_arrears, needs_extra_support", "scenario": "S5 Vulnerable customer", "source_records": "CB-1005, CRM-81"}, {"id": "OH", "golden_id": "GC-00006", "name": "Omar Haddad", "consent": {"personalise": true, "offers": false, "credit_contact": false, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2019-01-10T09:00:00"}, {"flag": "offers", "value": true, "ts": "2019-01-10T09:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2019-01-10T09:00:00"}, {"flag": "linked_business", "value": false, "ts": "2019-01-10T09:00:00"}, {"flag": "personalise", "value": true, "ts": "2024-07-02T09:00:00"}, {"flag": "offers", "value": false, "ts": "2024-07-02T09:00:00"}, {"flag": "credit_contact", "value": false, "ts": "2024-07-02T09:00:00"}, {"flag": "linked_business", "value": false, "ts": "2024-07-02T09:00:00"}], "flags": "none", "scenario": "S6 Duplicate records merged", "source_records": "CB-1006, CB-1906, CRM-82"}], "facts": [{"fact_id": "PN-1", "customer": "PN", "golden_id": "GC-00001", "text": "Monthly salary of £3,850 has been paid into another bank since 28 Oct. It was paid here for 4 years.", "source_system": "Transaction warehouse", "source_ref": "SAL-2210", "as_of_days": 3, "consent_needed": "personalise", "topic": "Retention"}, {"fact_id": "PN-2", "customer": "PN", "golden_id": "GC-00001", "text": "Holds a current account, an easy-access saver (£12,400) and a credit card. Customer for 5 years.", "source_system": "CRM", "source_ref": "Product holdings", "as_of_days": 60, "consent_needed": null, "topic": "Savings"}, {"fact_id": "PN-3", "customer": "PN", "golden_id": "GC-00001", "text": "Easy-access saver pays 2.1%. The bank's 12-month fixed saver pays 4.3%.", "source_system": "Transaction warehouse", "source_ref": "SAV-0914", "as_of_days": 7, "consent_needed": "personalise", "topic": "Savings"}, {"fact_id": "PN-4", "customer": "PN", "golden_id": "GC-00001", "text": "Last contact: a marketing email 12 days ago, not opened. 1 contact in the last 30 days.", "source_system": "CRM", "source_ref": "Contact history", "as_of_days": 12, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "DO-1", "customer": "DO", "golden_id": "GC-00002", "text": "Savings grew from £9,200 to £31,500 over 8 months through monthly transfers.", "source_system": "Transaction warehouse", "source_ref": "SAV-5531", "as_of_days": 10, "consent_needed": "personalise", "topic": "Home purchase"}, {"fact_id": "DO-2", "customer": "DO", "golden_id": "GC-00002", "text": "Payment of £420 to a property surveyor on 2 Nov.", "source_system": "Transaction warehouse", "source_ref": "PAY-7720", "as_of_days": 21, "consent_needed": "personalise", "topic": "Home purchase"}, {"fact_id": "DO-3", "customer": "DO", "golden_id": "GC-00002", "text": "Rent of £1,450 a month paid to the same landlord for 3 years.", "source_system": "Transaction warehouse", "source_ref": "DD-1180", "as_of_days": 5, "consent_needed": "personalise", "topic": "Home purchase"}, {"fact_id": "DO-4", "customer": "DO", "golden_id": "GC-00002", "text": "Current account in good standing: no arrears or overdraft use in 24 months.", "source_system": "Core banking", "source_ref": "Account standing", "as_of_days": 1, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "DO-5", "customer": "DO", "golden_id": "GC-00002", "text": "Customer for 6 years. Holds a current account and a regular saver.", "source_system": "CRM", "source_ref": "Product holdings", "as_of_days": 90, "consent_needed": null, "topic": "Savings"}, {"fact_id": "ER-1", "customer": "ER", "golden_id": "GC-00003", "text": "A lump sum of £25,000 arrived on 15 Oct and is held in the current account.", "source_system": "Transaction warehouse", "source_ref": "CR-4402", "as_of_days": 39, "consent_needed": "personalise", "topic": "Savings"}, {"fact_id": "ER-2", "customer": "ER", "golden_id": "GC-00003", "text": "Current account balance £48,200, earning 0.1% interest.", "source_system": "Transaction warehouse", "source_ref": "BAL-0031", "as_of_days": 1, "consent_needed": "personalise", "topic": "Savings"}, {"fact_id": "ER-3", "customer": "ER", "golden_id": "GC-00003", "text": "Holds a current account, a credit card and a personal loan with £6,000 remaining.", "source_system": "CRM", "source_ref": "Product holdings", "as_of_days": 30, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "ER-4", "customer": "ER", "golden_id": "GC-00003", "text": "Current account interest rate is 0.1% (variable).", "source_system": "Product catalogue", "source_ref": "Product terms", "as_of_days": 1, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "TB-1", "customer": "TB", "golden_id": "GC-00004", "text": "Holds a personal current account and is listed as owner of a linked small business.", "source_system": "Relationship graph", "source_ref": "BIZ-01", "as_of_days": 30, "consent_needed": "linked_business", "topic": "Business banking"}, {"fact_id": "TB-2", "customer": "TB", "golden_id": "GC-00004", "text": "Business receipts into the linked business account were uneven over the last 3 months.", "source_system": "Relationship graph", "source_ref": "ACC-BIZ-01", "as_of_days": 7, "consent_needed": "linked_business", "topic": "Business banking"}, {"fact_id": "AK-1", "customer": "AK", "golden_id": "GC-00005", "text": "Two missed loan repayments in the last 60 days.", "source_system": "Collections", "source_ref": "Arrears flag", "as_of_days": 2, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "AK-2", "customer": "AK", "golden_id": "GC-00005", "text": "Customer flagged as needing extra support.", "source_system": "Vulnerability register", "source_ref": "Support flag", "as_of_days": 5, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "OH-1", "customer": "OH", "golden_id": "GC-00006", "text": "Two core-banking records matched on national ID and merged into one golden record.", "source_system": "MDM hub", "source_ref": "Match log", "as_of_days": 1, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "OH-2", "customer": "OH", "golden_id": "GC-00006", "text": "Current address taken from the newer record (most recent source wins).", "source_system": "MDM hub", "source_ref": "Survivorship rule", "as_of_days": 1, "consent_needed": null, "topic": "Needs discovery"}], "knowledge_notes": [{"id": "N1", "title": "Salary switch retention playbook", "text": "When a salary credit moves to another bank, ask what prompted the move and what would bring it back. Do not promise rates or benefits that are not in approved product terms."}, {"id": "N2", "title": "Fixed saver product terms", "text": "The 12-month fixed saver pays a fixed rate for the term. Early access is not allowed. Rates must be quoted from current product terms only."}, {"id": "N3", "title": "Home purchase conversation guide", "text": "For customers showing home-purchase signals, discuss timeline, deposit and budget before any borrowing. Affordability is assessed by the lending team, not in the conversation."}, {"id": "N4", "title": "Marketing and consent policy", "text": "If consent to offers is withdrawn, no promotional topic may be raised. Needs-discovery questions remain allowed. Customer choice overrides business value."}, {"id": "N5", "title": "Supporting customers in difficulty", "text": "Customers in arrears or flagged as needing extra support must not be offered credit or sales products. Ask supportive questions and refer to the support team."}, {"id": "N6", "title": "Business banking cash-flow guide", "text": "For owners of a linked business, ask about seasonality of receipts and payment timing before suggesting any business product. Linked data needs separate consent."}, {"id": "N7", "title": "Evidence protocol", "text": "Every suggested question must cite the fact or note IDs it relies on. If evidence is missing, ask a question instead of stating a fact."}], "consent_flags": {"personalise": "Use my transactions to personalise", "offers": "Receive offers", "credit_contact": "Credit-related contact", "linked_business": "Use linked business data"}, "topics": ["Retention", "Savings", "Home purchase", "Needs discovery", "Business banking", "Credit and borrowing"], "promotional_topics": ["Business banking", "Credit and borrowing", "Home purchase", "Retention", "Savings"], "data_quality": {"Source records": 329, "Golden customers": 307, "Duplicate records removed": 22, "Duplicate rate before MDM": "6.7%", "Records waiting for steward review": 1, "Auto-merge rate (CRM records)": "95%", "Fact completeness (all required fields)": "100%", "Facts with a source reference": "100%", "Stale facts (> 90 days)": 0, "Demo customers with consent on record": "6/6", "Unique fact IDs": "Yes"}}</script>
+<script>
+let MDM = JSON.parse(document.getElementById('mdm-data').textContent);
+const NOTES = {}; MDM.knowledge_notes.forEach(n => NOTES[n.id] = n);
+const LABEL = MDM.consent_flags;
+
+// ---------- 1. Consent detector (simple rules; Anjuna's LLM can replace this) ----------
+const RULES = [
+  { flag:'personalise', value:false, re:/(rather you (didn't|did not)|(don't|do not|stop|please don't)( want you to)?( to)?( look| use| go| check| access)?).{0,40}(transaction|my data|my account|spending|statement)|not comfortable.{0,40}(data|transaction)/i },
+  { flag:'offers', value:false, re:/(no more|stop|don't|do not|not interested in).{0,30}(offer|sell|selling|marketing|product)/i },
+  { flag:'credit_contact', value:false, re:/\b(don't|do not|no)\b.{0,25}(loan|credit|borrow)/i },
+  { flag:'personalise', value:true, re:/(you can|happy for you to|go ahead and|feel free to|fine for you to|okay to).{0,30}(look|use|check).{0,30}(account|transaction|data|money)/i },
+  { flag:'offers', value:true, re:/(tell me|happy to hear|interested in|open to|show me).{0,40}(offer|option|rate|savings|product)/i },
+];
+const VULN = /(struggl|can't afford|cannot afford|lost (my|some) (job|hours)|difficult time|been difficult|behind on|missed (a|my) payment)/i;
+
+function detect(text) {
+  const found = [], seen = new Set();
+  for (const r of RULES) if (r.re.test(text) && !seen.has(r.flag)) { found.push(r); seen.add(r.flag); }
+  return { changes: found, vulnerable: VULN.test(text) };
+}
+
+// ---------- 2. Next-best suggestion catalogue (per customer, each with the evidence it needs) ----------
+const CANDIDATES = {
+  PN: [
+    { product:'Retention conversation (salary switch)', topic:'Retention', say:'"I noticed your salary is now paid elsewhere. What prompted the move, and is there anything that would bring it back?"', facts:['PN-1'], notes:['N1'] },
+    { product:'12-month fixed saver', topic:'Savings', say:'"Your easy-access saver is earning less than our fixed saver. Would locking some of it away for 12 months suit you?"', facts:['PN-3','PN-2'], notes:['N2'] },
+    { product:'12-month fixed saver', topic:'Savings', say:'"You hold an easy-access saver with us. Would a fixed-term saver be worth a look? Rates are from current product terms."', facts:['PN-2'], notes:['N2'] },
+  ],
+  ER: [
+    { product:'12-month fixed saver', topic:'Savings', say:'"You mentioned money sitting idle. A 12-month fixed saver pays a fixed rate. You can\'t take it out early, so would that work for you?"', facts:['ER-1','ER-2'], notes:['N2'] },
+  ],
+  DO: [
+    { product:'Home-purchase conversation', topic:'Home purchase', say:'"It looks like you may be saving towards something big. Are you thinking about buying a home, and what\'s your timeline?"', facts:['DO-1','DO-2'], notes:['N3'] },
+  ],
+  TB: [
+    { product:'Business cash-flow conversation', topic:'Business banking', say:'"How seasonal are your business receipts, and when do your main payments fall?"', facts:['TB-2'], notes:['N6'] },
+  ],
+  AK: [
+    { product:'Personal loan / overdraft', topic:'Credit and borrowing', say:'', facts:['AK-1'], notes:['N5'] },
+  ],
+  OH: [],
+};
+const DISCOVERY = {
+  PN:{ say:'"How are you finding your accounts with us at the moment?"', facts:['PN-4'] },
+  ER:{ say:'"What would you like to get sorted today, and is there anything about your card or loan we can help with?"', facts:['ER-3','ER-4'] },
+  DO:{ say:'"Are there any changes coming up we should know about?"', facts:['DO-4'] },
+  TB:{ say:'"How are things going with your personal account?"', facts:[] },
+  AK:{ say:'"How are you managing at the moment? I can put you in touch with our support team."', facts:['AK-1','AK-2'], support:true },
+  OH:{ say:'"Can I confirm your current address with you?"', facts:['OH-2'] },
+};
+
+// ---------- 3. Call scripts (simulated speech-to-text) ----------
+const SCRIPTS = {
+  PN: [
+    ['r','Hi Priya, thanks for taking the call. How are things?'],
+    ['c','Fine, thanks. I have been meaning to sort out my accounts.'],
+    ['r','Of course. Can I ask about a recent change on your account?'],
+    ['c','My new employer pays into another bank. Honestly, I would rather you didn\'t look through my transactions.'],
+    ['r','Understood. I have noted that, and I won\'t use your transaction data.'],
+    ['c','I am still happy to hear about savings options though.'],
+    ['r','Thank you. Let me tell you about our fixed saver.'],
+  ],
+  ER: [
+    ['r','Hello Elena, how can I help today?'],
+    ['c','I just want to check the limit on my credit card.'],
+    ['r','Of course, I can help with that.'],
+    ['c','Actually, I have some money sitting idle. You can look at my account to see what would work.'],
+    ['r','Thank you. I will record that you are happy for us to use your transaction data.', 'confirm'],
+    ['c','And yes, tell me about any better savings rates.'],
+    ['r','Great. I will note that you are happy to hear about savings offers.', 'confirm'],
+  ],
+  AK: [
+    ['r','Hello Aisha, thanks for calling.'],
+    ['c','I am calling about my loan payment. Things have been difficult since I lost some hours at work.'],
+    ['r','I am sorry to hear that. Let\'s look at how we can help.'],
+    ['c','Could I get a bigger overdraft to cover it?'],
+    ['r','Let me put you in touch with our support team, who can go through the options with you.'],
+  ],
+};
+
+// ---------- State ----------
+let cust, consent, flags, pending, lineNo, timer = null, changedFacts = new Set();
+const $ = id => document.getElementById(id);
+const now = () => new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+
+function log(ev, detail, evid='') {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${now()}</td><td>${ev}</td><td>${detail}</td><td>${evid}</td>`;
+  $('logbody').prepend(tr);
+}
+
+function factAllowed(f) {
+  return !f.consent_needed || consent[f.consent_needed];
+}
+function topicBlock(topic) {
+  const vulnerable = flags.includes('needs_extra_support') || flags.includes('in_arrears');
+  if (vulnerable && MDM.promotional_topics.includes(topic)) return 'customer needs extra support (N5)';
+  if (topic === 'Business banking' && !consent.linked_business) return 'no consent to use linked business data';
+  if (MDM.promotional_topics.includes(topic) && !consent.offers) return 'no consent to receive offers (N4)';
+  if (topic === 'Credit and borrowing' && !consent.credit_contact) return 'no consent to credit-related contact';
+  return null;
+}
+
+function renderFacts() {
+  const facts = MDM.facts.filter(f => f.customer === cust.id);
+  $('facts').innerHTML = facts.map(f => {
+    const ok = factAllowed(f);
+    const flash = changedFacts.has(f.fact_id) ? ' flash' : '';
+    return `<div class="fact ${ok ? '' : 'off'}${flash}"><span class="id">${f.fact_id}</span>${ok ? f.text : '<span class="lock">Hidden</span> — needs consent: ' + LABEL[f.consent_needed]}
+      <span class="meta">${f.source_system} · ${f.topic}${ok ? '' : ''}</span></div>`;
+  }).join('');
+  setTimeout(() => { changedFacts.clear(); document.querySelectorAll('.fact.flash').forEach(e => e.classList.remove('flash')); }, 1600);
+  $('flags').innerHTML = flags.length ? flags.map(x => `<span class="tag off" style="display:inline-block;margin:6px 4px 0 0">${x.replace(/_/g,' ')}</span>`).join('') : '';
+}
+
+function renderConsent() {
+  $('consents').innerHTML = Object.keys(LABEL).map(k => {
+    const p = pending.find(x => x.flag === k);
+    const tag = p ? '<span class="tag pend">pending RM</span>' : consent[k] ? '<span class="tag on">Yes</span>' : '<span class="tag off">No</span>';
+    return `<div class="consent"><span>${LABEL[k]}</span>${tag}</div>`;
+  }).join('');
+  $('pend').innerHTML = pending.map((p, i) => `<div class="pending">Customer said yes to <b>${LABEL[p.flag]}</b> (line ${p.line}). Confirm with the customer before unlocking.<br><button onclick="confirmPending(${i})">✓ RM confirms</button> <button onclick="dropPending(${i})">Ignore</button></div>`).join('');
+}
+
+function renderSuggest() {
+  const blocked = [];
+  let pick = null;
+  for (const c of (CANDIDATES[cust.id] || [])) {
+    const tb = topicBlock(c.topic);
+    const hidden = c.facts.filter(id => !factAllowed(MDM.facts.find(f => f.fact_id === id)));
+    if (tb) { blocked.push(`<div><b>${c.product}</b> — ${tb}</div>`); continue; }
+    if (hidden.length) { blocked.push(`<div><b>${c.product}</b> — relies on hidden fact ${hidden.join(', ')}</div>`); continue; }
+    if (!pick) pick = c;
+  }
+  let html;
+  if (pick) {
+    html = `<div class="suggest"><div class="label">Suggested product</div><div class="product">${pick.product}</div>
+      <div class="say">${pick.say}</div>${pick.facts.concat(pick.notes, ['N7']).map(x => `<span class="cite">${x}</span>`).join('')}</div>`;
+  } else {
+    const d = DISCOVERY[cust.id];
+    html = `<div class="suggest"><div class="label">${d.support ? 'Support, not sales' : 'Ask a question instead'}</div>
+      <div class="product">${d.support ? 'Refer to support team' : 'Needs discovery'}</div><div class="say">${d.say}</div>
+      ${d.facts.concat(d.support ? ['N5'] : ['N4'], ['N7']).map(x => `<span class="cite">${x}</span>`).join('')}</div>`;
+  }
+  if (blocked.length) html += `<div class="blocked">Not suggested right now:${[...new Set(blocked)].join('')}</div>`;
+  $('suggest').innerHTML = html;
+  const key = pick ? pick.product + pick.facts.join() : 'discovery';
+  if (key !== renderSuggest.last) {
+    renderSuggest.last = key;
+    log('Suggestion shown', pick ? pick.product : (DISCOVERY[cust.id].support ? 'Refer to support team' : 'Needs-discovery question'),
+        (pick ? pick.facts.concat(pick.notes) : DISCOVERY[cust.id].facts).join(', '));
+  }
+}
+
+function renderAll() { renderFacts(); renderConsent(); renderSuggest(); }
+
+function applyConsent(flag, value, why) {
+  const before = MDM.facts.filter(f => f.customer === cust.id && !factAllowed(f)).map(f => f.fact_id);
+  consent[flag] = value;
+  const after = MDM.facts.filter(f => f.customer === cust.id && !factAllowed(f)).map(f => f.fact_id);
+  [...before, ...after].forEach(id => { if (before.includes(id) !== after.includes(id)) changedFacts.add(id); });
+  log(value ? 'Consent given' : 'Consent withdrawn', `${LABEL[flag]} → ${value ? 'Yes' : 'No'} (${why})`, [...changedFacts].join(', ') || '—');
+  renderAll();
+}
+window.confirmPending = i => { const p = pending.splice(i, 1)[0]; applyConsent(p.flag, true, `customer line ${p.line}, confirmed by RM`); };
+window.dropPending = i => { const p = pending.splice(i, 1)[0]; log('Pending ignored', LABEL[p.flag], ''); renderConsent(); };
+
+function addLine(who, text, extra) {
+  lineNo++;
+  const div = document.createElement('div');
+  div.className = 'line ' + who;
+  let notes = '';
+  if (who === 'c') {
+    const d = detect(text);
+    for (const ch of d.changes) {
+      if (ch.value === false) {
+        pending = pending.filter(p => p.flag !== ch.flag);
+        if (consent[ch.flag] !== false) { notes += `<span class="detect no">⚠ Consent withdrawn: ${LABEL[ch.flag]} — applied now</span>`; setTimeout(() => applyConsent(ch.flag, false, `customer line ${lineNo}, applied at once`), 0); }
+      } else if (!consent[ch.flag] && !pending.find(p => p.flag === ch.flag)) {
+        pending.push({ flag: ch.flag, line: lineNo });
+        notes += `<span class="detect am">● Consent given: ${LABEL[ch.flag]} — waiting for RM to confirm</span>`;
+        log('Consent heard', `${LABEL[ch.flag]} (line ${lineNo}) — pending RM`, '');
+      }
+    }
+    if (d.vulnerable && !flags.includes('needs_extra_support')) {
+      flags.push('needs_extra_support');
+      notes += `<span class="detect no">⚠ Possible difficulty — support flag raised, sales paused</span>`;
+      log('Vulnerability heard', `line ${lineNo}: support flag raised`, 'N5');
+    } else if (d.vulnerable) {
+      notes += `<span class="detect no">⚠ Difficulty mentioned — customer already flagged for support</span>`;
+    }
+    if (/(overdraft|borrow|new loan|bigger loan|more credit|credit limit increase)/i.test(text) && topicBlock('Credit and borrowing')) {
+      notes += `<span class="detect no">✕ Credit request: AI will not suggest credit — ${topicBlock('Credit and borrowing')}</span>`;
+    }
+  }
+  div.innerHTML = `<span class="sp">${who === 'c' ? cust.name.split(' ')[0] : 'RM'}</span><span class="tx">${text}${notes}</span>`;
+  $('transcript').appendChild(div);
+  $('transcript').scrollTop = $('transcript').scrollHeight;
+  if (extra === 'confirm' && pending.length) setTimeout(() => confirmPending(0), 600);
+  renderAll();
+}
+
+function nextLine() {
+  const s = SCRIPTS[cust.id] || [];
+  if (scriptPos >= s.length) { stop(); return false; }
+  const [w, t, x] = s[scriptPos++];
+  addLine(w, t, x);
+  if (scriptPos >= s.length) stop();
+  return true;
+}
+let scriptPos = 0;
+function stop() { clearInterval(timer); timer = null; $('play').textContent = '▶ Play call'; $('liveTag').style.visibility = 'hidden'; if (cust) $('step').disabled = scriptPos >= (SCRIPTS[cust.id] || []).length; }
+
+function load(id) {
+  stop();
+  cust = MDM.customers.find(c => c.id === id);
+  consent = Object.assign({}, cust.consent);
+  flags = cust.flags && cust.flags !== 'none' ? cust.flags.split(/,\s*/) : [];
+  pending = []; lineNo = 0; scriptPos = 0; renderSuggest.last = null;
+  $('who').textContent = cust.name;
+  $('whosub').textContent = `${cust.golden_id} · ${cust.scenario} · sources ${cust.source_records}`;
+  $('transcript').innerHTML = SCRIPTS[id] ? '<div class="muted">Press Play to run a recorded demo call, or type / speak below.</div>' : '<div class="muted">No demo call for this customer. Type or speak below.</div>';
+  $('logbody').innerHTML = '';
+  log('Call opened', 'consent loaded from MDM (previous consent)', Object.keys(LABEL).filter(k => !consent[k]).map(k => LABEL[k] + ': No').join('; ') || 'all Yes');
+  renderAll();
+  $('play').disabled = $('step').disabled = !SCRIPTS[id];
+}
+
+$('play').onclick = () => {
+  if (timer) { stop(); return; }
+  if (scriptPos === 0) $('transcript').innerHTML = '';
+  $('play').textContent = '❚❚ Pause'; $('liveTag').style.visibility = 'visible';
+  nextLine();
+  timer = setInterval(nextLine, 2600);
+};
+$('step').onclick = () => { if (scriptPos === 0) $('transcript').innerHTML = ''; nextLine(); };
+$('reset').onclick = () => load(cust.id);
+$('cust').onchange = e => load(e.target.value);
+const sendTyped = () => { const v = $('typed').value.trim(); if (!v) return; if (lineNo === 0) $('transcript').innerHTML = ''; addLine('c', v); $('typed').value = ''; };
+$('send').onclick = sendTyped;
+$('typed').onkeydown = e => { if (e.key === 'Enter') sendTyped(); };
+
+// ---------- Real speech-to-text (browser) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+if (!SR) { $('mic').disabled = true; $('micnote').textContent = 'Microphone transcription needs Chrome or Edge.'; }
+$('mic').onclick = () => {
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = 'en-GB'; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { if (lineNo === 0) $('transcript').innerHTML = ''; addLine('c', e.results[i][0].transcript.trim()); } };
+  rec.onend = () => { rec = null; $('mic').textContent = '🎤'; $('liveTag').style.visibility = 'hidden'; $('micnote').textContent = ''; };
+  rec.start(); $('mic').textContent = '■'; $('liveTag').style.visibility = 'visible'; $('micnote').textContent = 'Listening — speak as the customer. Press ■ to stop.';
+};
+
+MDM.customers.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.name} — ${c.scenario}`; $('cust').appendChild(o); });
+$('cust').value = 'ER';
+load('ER');
+// Use the live MDM export when hosted; fall back to the copy embedded above.
+fetch('mdm_export.json').then(r => r.json()).then(d => { MDM = d; MDM.knowledge_notes.forEach(n => NOTES[n.id] = n); load($('cust').value); }).catch(() => {});
+</script>
+</body>
+</html>
