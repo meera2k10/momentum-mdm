@@ -66,7 +66,7 @@
     <button id="play" class="primary">▶ Play call</button>
     <button id="step">Next line</button>
     <button id="reset">Reset</button>
-    <a href="index.html" class="muted">← MDM dashboard</a>
+    <a href="worklist.html" class="muted">← Today's worklist</a> <a href="index.html" class="muted">MDM dashboard</a>
   </div>
 </header>
 <p class="legend">Rule: the customer <b>withdrawing</b> consent applies at once. The customer <b>giving</b> consent is held as "pending" until the RM confirms it, so the AI never unlocks data on its own.</p>
@@ -172,6 +172,26 @@ const SCRIPTS = {
     ['r','Thank you. I will record that you are happy for us to use your transaction data.', 'confirm'],
     ['c','And yes, tell me about any better savings rates.'],
     ['r','Great. I will note that you are happy to hear about savings offers.', 'confirm'],
+  ],
+  DO: [
+    ['r','Hi Daniel, thanks for taking my call. How are things?'],
+    ['c','Good, busy. We have viewed a couple of flats and a survey is booked.'],
+    ['r','That is exciting. Can I ask a little about your plans?'],
+    ['c','We would like to move in by the spring.'],
+    ['r','Let me note that, and I can put you in touch with our lending team for the next step.'],
+  ],
+  TB: [
+    ['r','Hi Tom, how is the business going?'],
+    ['c','Business has been up and down the last few months.'],
+    ['r','That is useful to know. When do your main payments usually fall?'],
+    ['c','Mostly at the start of the month, and summer is always quieter.'],
+    ['r','Thanks. Let me share some options for smoothing that out.'],
+  ],
+  OH: [
+    ['r','Hello Omar, we recently tidied up your records. Can I confirm a couple of details?'],
+    ['c','Sure, I just wanted to check my details are up to date.'],
+    ['r','We now hold one record for you, with your newest address. Is that still correct?'],
+    ['c','Yes, that is right.'],
   ],
   AK: [
     ['r','Hello Aisha, thanks for calling.'],
@@ -357,8 +377,10 @@ $('mic').onclick = () => {
 };
 
 MDM.customers.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.name} — ${c.scenario}`; $('cust').appendChild(o); });
-$('cust').value = 'ER';
-load('ER');
+const START = (new URLSearchParams(location.search).get('c') || 'ER').toUpperCase();
+$('cust').value = MDM.customers.some(c => c.id === START) ? START : 'ER';
+load($('cust').value);
+if (new URLSearchParams(location.search).get('autoplay') === '1') setTimeout(() => $('play').click(), 800);
 // Use the live MDM export when hosted; fall back to the copy embedded above.
 fetch('mdm_export.json').then(r => r.json()).then(d => { MDM = d; MDM.knowledge_notes.forEach(n => NOTES[n.id] = n); load($('cust').value); }).catch(() => {});
 </script>
