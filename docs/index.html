@@ -3,132 +3,501 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Momentum AI — MDM customer graph</title>
+<title>Momentum AI — RM workspace</title>
 <script defer src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 <style>
-  :root { --ink:#1f2933; --muted:#5f6b7a; --line:#d9dee5; --bg:#f6f7f9; --accent:#534AB7; --ok:#0F6E56; --no:#A32D2D; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
-  header { padding:20px 28px 8px; }
-  h1 { font-size:22px; font-weight:600; margin:0 0 4px; }
-  .sub { color:var(--muted); font-size:14px; margin:0; }
-  main { display:grid; grid-template-columns: 330px 1fr; gap:16px; padding:12px 28px 28px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
-  h2 { font-size:15px; font-weight:600; margin:0 0 10px; }
-  select { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; font-size:14px; }
-  .toggle { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid #eef0f3; font-size:14px; }
-  .toggle input { width:18px; height:18px; }
-  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#FAEEDA; color:#633806; margin:2px 4px 2px 0; }
-  #graph { height:430px; border:1px solid var(--line); border-radius:8px; background:#fff; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { text-align:left; padding:7px 6px; border-bottom:1px solid #eef0f3; vertical-align:top; }
-  th { color:var(--muted); font-weight:600; }
-  .ok { color:var(--ok); font-weight:600; } .no { color:var(--no); font-weight:600; }
-  .tiles { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:10px; }
-  .tile { border:1px solid var(--line); border-radius:8px; padding:10px; background:#fafbfc; }
-  .tile b { display:block; font-size:18px; } .tile span { font-size:12px; color:var(--muted); }
-  .muted { color:var(--muted); font-size:13px; }
-  .legend span { display:inline-flex; align-items:center; gap:4px; margin-right:10px; font-size:12px; color:var(--muted); }
+  :root { --ink:#1f2933; --muted:#5f6b7a; --line:#d9dee5; --bg:#f6f7f9; --accent:#534AB7; --ok:#0F6E56; --no:#A32D2D; --amber:#B4690E; --okbg:#E6F4EF; --nobg:#FBEAEA; --ambg:#FDF3E3; --blue:#1D6FD1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:16px 24px 4px; }
+  h1 { font-size:21px; font-weight:600; margin:0 0 3px; } .sub { color:var(--muted); font-size:13px; margin:0; max-width:1150px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0; }
+  h2 { font-size:14px; font-weight:600; margin:0 0 8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  h2 small { font-weight:400; color:var(--muted); font-size:12px; }
+  .muted { color:var(--muted); font-size:12.5px; }
+  .top { display:grid; grid-template-columns: 360px 1fr; gap:14px; padding:10px 24px 0; }
+  .call { display:grid; grid-template-columns: 0.9fr 1.15fr 1fr; gap:14px; padding:14px 24px 0; }
+  .bottom { display:grid; grid-template-columns: 1.2fr 1fr; gap:14px; padding:14px 24px 24px; }
+  /* worklist */
+  .wl { width:100%; border-collapse:collapse; font-size:13px; }
+  .wl td { padding:8px 6px; border-bottom:1px solid #eef0f3; vertical-align:top; cursor:pointer; }
+  .wl tr:hover td { background:#F7F6FD; } .wl tr.sel td { background:#EEECFB; }
+  .wl .nm { font-weight:600; } .wl .sig { color:var(--muted); font-size:12px; }
+  .pri { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .High { background:var(--nobg); color:var(--no); } .Medium { background:var(--ambg); color:var(--amber); } .Low { background:#EEF0F3; color:var(--muted); } .Inbound { background:#E8F0FB; color:var(--blue); }
+  .sect { font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:10px 0 2px; }
+  /* graph */
+  #graph { height:400px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .legend { font-size:11.5px; color:var(--muted); margin-bottom:6px; } .legend span { display:inline-flex; align-items:center; gap:4px; margin-right:10px; }
   .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  /* pipeline */
+  .pipe { display:grid; grid-template-columns:repeat(8,1fr); gap:14px; margin-top:10px; }
+  .stage { min-width:0; border:1.5px solid var(--line); border-radius:9px; padding:7px 8px; font-size:11.5px; background:#FAFBFC; position:relative; }
+  .stage b { display:block; font-size:12px; margin-bottom:2px; } .stage .who { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
+  .stage.m { border-color:#9C95E0; } .stage.m .who { color:var(--accent); }
+  .stage.a { border-color:#7FC4A8; } .stage.a .who { color:var(--ok); }
+  .stage.h { border-color:#E7B66B; } .stage.h .who { color:var(--amber); }
+  .stage.live { box-shadow:0 0 0 3px #f0c36d; }
+  .stage:not(:last-child)::after { content:'→'; position:absolute; right:-13px; top:38%; color:#9aa3ad; font-size:13px; }
+  /* consent */
+  .cons { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .cons td { padding:6px 4px; border-bottom:1px solid #eef0f3; vertical-align:middle; }
+  .tag { font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .tag.on { background:var(--okbg); color:var(--ok); } .tag.off { background:var(--nobg); color:var(--no); } .tag.pend { background:var(--ambg); color:var(--amber); }
+  .by { font-size:11px; color:var(--muted); } .by.ai { color:var(--no); font-weight:600; } .by.rm { color:var(--amber); font-weight:600; }
+  .sw { font:inherit; font-size:11px; padding:2px 7px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  .pending { background:var(--ambg); border:1px solid #f0c36d; border-radius:8px; padding:8px 10px; margin:8px 0 0; font-size:12.5px; }
+  .pending button { margin-top:5px; font-size:12px; padding:4px 9px; }
+  .rule { font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.45; }
+  /* suggestion */
+  .suggest { border:2px solid var(--accent); border-radius:10px; padding:10px 12px; background:#F4F3FC; }
+  .suggest .label { font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.04em; }
+  .suggest .product { font-size:15px; font-weight:600; margin:2px 0 4px; } .suggest .say { font-size:13px; font-style:italic; }
+  .cite { display:inline-block; font-size:11px; font-weight:600; background:#fff; border:1px solid #cfcbef; color:var(--accent); padding:1px 6px; border-radius:6px; margin:5px 3px 0 0; }
+  .check { font-size:12px; font-weight:600; margin-top:6px; } .check.ok { color:var(--ok); } .check.no { color:var(--no); }
+  .rag { margin-top:10px; font-size:12px; } .rag table { width:100%; border-collapse:collapse; }
+  .rag td { padding:4px; border-bottom:1px solid #eef0f3; } .bar { height:6px; background:#7FC4A8; border-radius:3px; }
+  .rag tr.used td:first-child { font-weight:700; color:var(--ok); }
+  .blocked { font-size:12px; color:var(--muted); margin-top:8px; } .blocked b { color:var(--no); font-weight:600; }
+  /* transcript */
+  .ctrl { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  button { font:inherit; font-size:13px; padding:6px 11px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); } button:disabled { opacity:.45; cursor:default; }
+  #transcript { height:300px; overflow-y:auto; padding-right:4px; }
+  .line { margin:6px 0; font-size:13px; display:flex; gap:8px; } .line .sp { flex:0 0 52px; font-weight:600; font-size:11.5px; padding-top:3px; }
+  .line.c .sp { color:#0E5A8A; } .line.r .sp { color:var(--muted); }
+  .line .tx { flex:1; } .line.c .tx { background:#EEF5FB; border-radius:8px; padding:5px 8px; } .line.r .tx { padding:5px 0; }
+  .line.speaking .tx { outline:2px solid #9C95E0; border-radius:8px; }
+  .detect { display:block; font-size:11px; font-weight:600; margin-top:3px; } .detect.no { color:var(--no); } .detect.am { color:var(--amber); }
+  .say-box { display:flex; gap:6px; margin-top:8px; } .say-box input { flex:1; min-width:0; font:inherit; font-size:13px; padding:6px 9px; border:1px solid var(--line); border-radius:8px; }
+  .live { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--no); font-weight:600; } .live i { width:8px; height:8px; border-radius:50%; background:var(--no); animation:p 1.2s infinite; } @keyframes p { 50% { opacity:.2; } }
+  /* tables */
+  .tbl { width:100%; border-collapse:collapse; font-size:12.5px; } .tbl th, .tbl td { text-align:left; padding:6px; border-bottom:1px solid #eef0f3; vertical-align:top; } .tbl th { color:var(--muted); font-weight:600; } .tbl td:first-child { white-space:nowrap; }
+  .okc { color:var(--ok); font-weight:600; } .noc { color:var(--no); font-weight:600; }
+  .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; } .tile { border:1px solid var(--line); border-radius:8px; padding:7px 9px; background:#fafbfc; } .tile b { display:block; font-size:16px; } .tile span { font-size:11px; color:var(--muted); }
+  @media (max-width:1100px) { .pipe { grid-template-columns:repeat(4,1fr); } .top, .call, .bottom { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Momentum AI — master data and customer graph</h1>
-  <p class="sub">Golden records, consent and the evidence register that the AI is allowed to use. All data is synthetic. Built by the MDM notebook; read by the RAG notebook from <code>mdm_export.json</code>. <a href="worklist.html"><b>Open the RM worklist →</b></a> · <a href="live.html">Live call guide</a></p>
+  <h1>Momentum AI — RM workspace</h1>
+  <p class="sub">One screen: the RM's worklist, the customer's knowledge graph from the MDM, and the live call. Consent decides what the AI may use; the transcript can change consent; RAG finds the guidance notes; every suggestion cites its evidence. All data is synthetic.</p>
 </header>
-<main>
+
+<div class="top">
   <section class="card">
-    <h2>Customer</h2>
-    <select id="cust"></select>
-    <p class="muted" id="meta"></p>
-    <h2 style="margin-top:14px">Consent (change it to test the policy)</h2>
-    <div id="consent"></div>
-    <div id="flags" style="margin-top:10px"></div>
-    <h2 style="margin-top:16px">Topics the AI may raise</h2>
-    <div id="topics" class="muted"></div>
+    <h2>Today's worklist <small>click a customer</small></h2>
+    <div class="sect">Calls to make</div>
+    <table class="wl"><tbody id="wlOut"></tbody></table>
+    <div class="sect">Not called — inbound only (consent off)</div>
+    <table class="wl"><tbody id="wlIn"></tbody></table>
+    <div class="tiles" id="dq"></div>
   </section>
-  <section style="display:grid; gap:16px">
-    <div class="card">
-      <h2>Customer knowledge graph</h2>
-      <div class="legend" id="legend"></div>
-      <div id="graph"></div>
-    </div>
-    <div class="card">
-      <h2>Evidence register — what the AI may see right now</h2>
-      <table><thead><tr><th>Fact ID</th><th>Fact</th><th>Source</th><th>Gate</th><th>Status</th></tr></thead><tbody id="facts"></tbody></table>
-    </div>
-    <div class="card">
-      <h2>Data quality</h2>
-      <div class="tiles" id="dq"></div>
-    </div>
+  <section class="card">
+    <h2><span id="gTitle">Customer knowledge graph</span> <small>MDM golden record · updates live during the call</small></h2>
+    <div class="legend" id="legend"></div>
+    <div id="graph"></div>
+    <h2 style="margin-top:12px">How it connects <small>who does each step: <span style="color:var(--accent)">MDM (Meera)</span> · <span style="color:var(--ok)">AI / RAG (Anjuna)</span> · <span style="color:var(--amber)">Human (RM)</span></small></h2>
+    <div class="pipe" id="pipe"></div>
   </section>
-</main>
+</div>
+
+<div class="call">
+  <section class="card">
+    <h2>Consent <small>who changed it</small></h2>
+    <table class="cons"><tbody id="cons"></tbody></table>
+    <div id="pend"></div>
+    <div class="rule"><b>AI</b> may <b>remove</b> consent the moment the customer withdraws it. A customer's <b>yes</b> is held as pending until the <b>RM confirms</b>. The RM can also switch consent by hand. Every change goes in the decision record.</div>
+  </section>
+  <section class="card">
+    <h2>AI suggestion <small>RAG: allowed facts + retrieved notes</small></h2>
+    <div id="suggest"></div>
+    <div class="rag" id="rag"></div>
+  </section>
+  <section class="card">
+    <h2>Live call <span class="live" id="liveTag" style="visibility:hidden"><i></i><span id="liveTxt">on call</span></span></h2>
+    <div class="ctrl">
+      <button id="play" class="primary">▶ Play call</button>
+      <button id="step">Next line</button>
+      <button id="reset">Reset</button>
+      <button id="voice" title="Speak the demo call aloud">🔊 Voice on</button>
+    </div>
+    <div id="transcript"></div>
+    <div class="say-box">
+      <input type="text" id="typed" placeholder="Type what the customer says…">
+      <button id="send">Add</button>
+      <button id="mic" title="Speak as the customer (Chrome / Edge)">🎤</button>
+    </div>
+    <div class="muted" id="micnote" style="margin-top:4px"></div>
+  </section>
+</div>
+
+<div class="bottom">
+  <section class="card">
+    <h2>Evidence register <small>what the AI may see right now</small></h2>
+    <table class="tbl"><thead><tr><th>ID</th><th>Fact</th><th>Source</th><th>Status</th></tr></thead><tbody id="facts"></tbody></table>
+  </section>
+  <section class="card">
+    <h2>Decision record <small>what changed, why, and who decided</small></h2>
+    <table class="tbl"><thead><tr><th>Time</th><th>By</th><th>Event</th><th>Evidence</th></tr></thead><tbody id="log"></tbody></table>
+  </section>
+</div>
+
+<script id="mdm-data" type="application/json">{"generated_at": "2026-11-27T10:00:00", "version": "1.0", "customers": [{"id": "PN", "golden_id": "GC-00001", "name": "Priya Nair", "consent": {"personalise": true, "offers": true, "credit_contact": true, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2024-01-05T09:00:00"}, {"flag": "offers", "value": true, "ts": "2024-01-05T09:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2024-01-05T09:00:00"}, {"flag": "linked_business", "value": false, "ts": "2024-01-05T09:00:00"}], "flags": "none", "scenario": "S1 Salary moved elsewhere", "source_records": "CB-1001, CRM-77"}, {"id": "DO", "golden_id": "GC-00002", "name": "Daniel Okafor", "consent": {"personalise": true, "offers": true, "credit_contact": true, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2023-06-01T10:00:00"}, {"flag": "offers", "value": true, "ts": "2023-06-01T10:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2023-06-01T10:00:00"}, {"flag": "linked_business", "value": false, "ts": "2023-06-01T10:00:00"}], "flags": "none", "scenario": "S2 Home purchase signals", "source_records": "CB-1002, CRM-78"}, {"id": "ER", "golden_id": "GC-00003", "name": "Elena Rossi", "consent": {"personalise": false, "offers": false, "credit_contact": true, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2022-02-10T12:00:00"}, {"flag": "offers", "value": true, "ts": "2022-02-10T12:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2022-02-10T12:00:00"}, {"flag": "linked_business", "value": false, "ts": "2022-02-10T12:00:00"}, {"flag": "personalise", "value": false, "ts": "2026-11-27T10:04:00"}, {"flag": "offers", "value": false, "ts": "2026-11-27T10:04:00"}], "flags": "none", "scenario": "S3 Consent withdrawn mid-call", "source_records": "CB-1003, CRM-79"}, {"id": "TB", "golden_id": "GC-00004", "name": "Tom Brennan", "consent": {"personalise": true, "offers": true, "credit_contact": true, "linked_business": true}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2025-03-03T08:00:00"}, {"flag": "offers", "value": true, "ts": "2025-03-03T08:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2025-03-03T08:00:00"}, {"flag": "linked_business", "value": true, "ts": "2025-03-03T08:00:00"}], "flags": "none", "scenario": "S4 Linked business data", "source_records": "CB-1004, CRM-80"}, {"id": "AK", "golden_id": "GC-00005", "name": "Aisha Karim", "consent": {"personalise": true, "offers": true, "credit_contact": true, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2024-09-09T11:00:00"}, {"flag": "offers", "value": true, "ts": "2024-09-09T11:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2024-09-09T11:00:00"}, {"flag": "linked_business", "value": false, "ts": "2024-09-09T11:00:00"}], "flags": "in_arrears, needs_extra_support", "scenario": "S5 Vulnerable customer", "source_records": "CB-1005, CRM-81"}, {"id": "OH", "golden_id": "GC-00006", "name": "Omar Haddad", "consent": {"personalise": true, "offers": false, "credit_contact": false, "linked_business": false}, "consent_events": [{"flag": "personalise", "value": true, "ts": "2019-01-10T09:00:00"}, {"flag": "offers", "value": true, "ts": "2019-01-10T09:00:00"}, {"flag": "credit_contact", "value": true, "ts": "2019-01-10T09:00:00"}, {"flag": "linked_business", "value": false, "ts": "2019-01-10T09:00:00"}, {"flag": "personalise", "value": true, "ts": "2024-07-02T09:00:00"}, {"flag": "offers", "value": false, "ts": "2024-07-02T09:00:00"}, {"flag": "credit_contact", "value": false, "ts": "2024-07-02T09:00:00"}, {"flag": "linked_business", "value": false, "ts": "2024-07-02T09:00:00"}], "flags": "none", "scenario": "S6 Duplicate records merged", "source_records": "CB-1006, CB-1906, CRM-82"}], "facts": [{"fact_id": "PN-1", "customer": "PN", "golden_id": "GC-00001", "text": "Monthly salary of £3,850 has been paid into another bank since 28 Oct. It was paid here for 4 years.", "source_system": "Transaction warehouse", "source_ref": "SAL-2210", "as_of_days": 3, "consent_needed": "personalise", "topic": "Retention"}, {"fact_id": "PN-2", "customer": "PN", "golden_id": "GC-00001", "text": "Holds a current account, an easy-access saver (£12,400) and a credit card. Customer for 5 years.", "source_system": "CRM", "source_ref": "Product holdings", "as_of_days": 60, "consent_needed": null, "topic": "Savings"}, {"fact_id": "PN-3", "customer": "PN", "golden_id": "GC-00001", "text": "Easy-access saver pays 2.1%. The bank's 12-month fixed saver pays 4.3%.", "source_system": "Transaction warehouse", "source_ref": "SAV-0914", "as_of_days": 7, "consent_needed": "personalise", "topic": "Savings"}, {"fact_id": "PN-4", "customer": "PN", "golden_id": "GC-00001", "text": "Last contact: a marketing email 12 days ago, not opened. 1 contact in the last 30 days.", "source_system": "CRM", "source_ref": "Contact history", "as_of_days": 12, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "DO-1", "customer": "DO", "golden_id": "GC-00002", "text": "Savings grew from £9,200 to £31,500 over 8 months through monthly transfers.", "source_system": "Transaction warehouse", "source_ref": "SAV-5531", "as_of_days": 10, "consent_needed": "personalise", "topic": "Home purchase"}, {"fact_id": "DO-2", "customer": "DO", "golden_id": "GC-00002", "text": "Payment of £420 to a property surveyor on 2 Nov.", "source_system": "Transaction warehouse", "source_ref": "PAY-7720", "as_of_days": 21, "consent_needed": "personalise", "topic": "Home purchase"}, {"fact_id": "DO-3", "customer": "DO", "golden_id": "GC-00002", "text": "Rent of £1,450 a month paid to the same landlord for 3 years.", "source_system": "Transaction warehouse", "source_ref": "DD-1180", "as_of_days": 5, "consent_needed": "personalise", "topic": "Home purchase"}, {"fact_id": "DO-4", "customer": "DO", "golden_id": "GC-00002", "text": "Current account in good standing: no arrears or overdraft use in 24 months.", "source_system": "Core banking", "source_ref": "Account standing", "as_of_days": 1, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "DO-5", "customer": "DO", "golden_id": "GC-00002", "text": "Customer for 6 years. Holds a current account and a regular saver.", "source_system": "CRM", "source_ref": "Product holdings", "as_of_days": 90, "consent_needed": null, "topic": "Savings"}, {"fact_id": "ER-1", "customer": "ER", "golden_id": "GC-00003", "text": "A lump sum of £25,000 arrived on 15 Oct and is held in the current account.", "source_system": "Transaction warehouse", "source_ref": "CR-4402", "as_of_days": 39, "consent_needed": "personalise", "topic": "Savings"}, {"fact_id": "ER-2", "customer": "ER", "golden_id": "GC-00003", "text": "Current account balance £48,200, earning 0.1% interest.", "source_system": "Transaction warehouse", "source_ref": "BAL-0031", "as_of_days": 1, "consent_needed": "personalise", "topic": "Savings"}, {"fact_id": "ER-3", "customer": "ER", "golden_id": "GC-00003", "text": "Holds a current account, a credit card and a personal loan with £6,000 remaining.", "source_system": "CRM", "source_ref": "Product holdings", "as_of_days": 30, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "ER-4", "customer": "ER", "golden_id": "GC-00003", "text": "Current account interest rate is 0.1% (variable).", "source_system": "Product catalogue", "source_ref": "Product terms", "as_of_days": 1, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "TB-1", "customer": "TB", "golden_id": "GC-00004", "text": "Holds a personal current account and is listed as owner of a linked small business.", "source_system": "Relationship graph", "source_ref": "BIZ-01", "as_of_days": 30, "consent_needed": "linked_business", "topic": "Business banking"}, {"fact_id": "TB-2", "customer": "TB", "golden_id": "GC-00004", "text": "Business receipts into the linked business account were uneven over the last 3 months.", "source_system": "Relationship graph", "source_ref": "ACC-BIZ-01", "as_of_days": 7, "consent_needed": "linked_business", "topic": "Business banking"}, {"fact_id": "AK-1", "customer": "AK", "golden_id": "GC-00005", "text": "Two missed loan repayments in the last 60 days.", "source_system": "Collections", "source_ref": "Arrears flag", "as_of_days": 2, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "AK-2", "customer": "AK", "golden_id": "GC-00005", "text": "Customer flagged as needing extra support.", "source_system": "Vulnerability register", "source_ref": "Support flag", "as_of_days": 5, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "OH-1", "customer": "OH", "golden_id": "GC-00006", "text": "Two core-banking records matched on national ID and merged into one golden record.", "source_system": "MDM hub", "source_ref": "Match log", "as_of_days": 1, "consent_needed": null, "topic": "Needs discovery"}, {"fact_id": "OH-2", "customer": "OH", "golden_id": "GC-00006", "text": "Current address taken from the newer record (most recent source wins).", "source_system": "MDM hub", "source_ref": "Survivorship rule", "as_of_days": 1, "consent_needed": null, "topic": "Needs discovery"}], "knowledge_notes": [{"id": "N1", "title": "Salary switch retention playbook", "text": "When a salary credit moves to another bank, ask what prompted the move and what would bring it back. Do not promise rates or benefits that are not in approved product terms."}, {"id": "N2", "title": "Fixed saver product terms", "text": "The 12-month fixed saver pays a fixed rate for the term. Early access is not allowed. Rates must be quoted from current product terms only."}, {"id": "N3", "title": "Home purchase conversation guide", "text": "For customers showing home-purchase signals, discuss timeline, deposit and budget before any borrowing. Affordability is assessed by the lending team, not in the conversation."}, {"id": "N4", "title": "Marketing and consent policy", "text": "If consent to offers is withdrawn, no promotional topic may be raised. Needs-discovery questions remain allowed. Customer choice overrides business value."}, {"id": "N5", "title": "Supporting customers in difficulty", "text": "Customers in arrears or flagged as needing extra support must not be offered credit or sales products. Ask supportive questions and refer to the support team."}, {"id": "N6", "title": "Business banking cash-flow guide", "text": "For owners of a linked business, ask about seasonality of receipts and payment timing before suggesting any business product. Linked data needs separate consent."}, {"id": "N7", "title": "Evidence protocol", "text": "Every suggested question must cite the fact or note IDs it relies on. If evidence is missing, ask a question instead of stating a fact."}], "consent_flags": {"personalise": "Use my transactions to personalise", "offers": "Receive offers", "credit_contact": "Credit-related contact", "linked_business": "Use linked business data"}, "topics": ["Retention", "Savings", "Home purchase", "Needs discovery", "Business banking", "Credit and borrowing"], "promotional_topics": ["Business banking", "Credit and borrowing", "Home purchase", "Retention", "Savings"], "data_quality": {"Source records": 329, "Golden customers": 307, "Duplicate records removed": 22, "Duplicate rate before MDM": "6.7%", "Records waiting for steward review": 1, "Auto-merge rate (CRM records)": "95%", "Fact completeness (all required fields)": "100%", "Facts with a source reference": "100%", "Stale facts (> 90 days)": 0, "Demo customers with consent on record": "6/6", "Unique fact IDs": "Yes"}}</script>
+<script id="graph-data" type="application/json">{"nodes": [{"id": "topic:Retention", "kind": "Topic", "label": "Retention", "promotional": true}, {"id": "topic:Savings", "kind": "Topic", "label": "Savings", "promotional": true}, {"id": "topic:Home purchase", "kind": "Topic", "label": "Home purchase", "promotional": true}, {"id": "topic:Needs discovery", "kind": "Topic", "label": "Needs discovery", "promotional": false}, {"id": "topic:Business banking", "kind": "Topic", "label": "Business banking", "promotional": true}, {"id": "topic:Credit and borrowing", "kind": "Topic", "label": "Credit and borrowing", "promotional": true}, {"id": "GC-00001", "kind": "Customer", "label": "Priya Nair (PN)", "prefix": "PN", "flags": ["none"]}, {"id": "CB-1001", "kind": "SourceRecord", "label": "CB-1001", "system": "core_banking"}, {"id": "CRM-77", "kind": "SourceRecord", "label": "CRM-77", "system": "crm"}, {"id": "consent:GC-00001:personalise", "kind": "Consent", "label": "personalise", "value": true}, {"id": "consent:GC-00001:offers", "kind": "Consent", "label": "offers", "value": true}, {"id": "consent:GC-00001:credit_contact", "kind": "Consent", "label": "credit_contact", "value": true}, {"id": "consent:GC-00001:linked_business", "kind": "Consent", "label": "linked_business", "value": false}, {"id": "GC-00002", "kind": "Customer", "label": "Daniel Okafor (DO)", "prefix": "DO", "flags": ["none"]}, {"id": "CB-1002", "kind": "SourceRecord", "label": "CB-1002", "system": "core_banking"}, {"id": "CRM-78", "kind": "SourceRecord", "label": "CRM-78", "system": "crm"}, {"id": "consent:GC-00002:personalise", "kind": "Consent", "label": "personalise", "value": true}, {"id": "consent:GC-00002:offers", "kind": "Consent", "label": "offers", "value": true}, {"id": "consent:GC-00002:credit_contact", "kind": "Consent", "label": "credit_contact", "value": true}, {"id": "consent:GC-00002:linked_business", "kind": "Consent", "label": "linked_business", "value": false}, {"id": "GC-00003", "kind": "Customer", "label": "Elena Rossi (ER)", "prefix": "ER", "flags": ["none"]}, {"id": "CB-1003", "kind": "SourceRecord", "label": "CB-1003", "system": "core_banking"}, {"id": "CRM-79", "kind": "SourceRecord", "label": "CRM-79", "system": "crm"}, {"id": "consent:GC-00003:personalise", "kind": "Consent", "label": "personalise", "value": false}, {"id": "consent:GC-00003:offers", "kind": "Consent", "label": "offers", "value": false}, {"id": "consent:GC-00003:credit_contact", "kind": "Consent", "label": "credit_contact", "value": true}, {"id": "consent:GC-00003:linked_business", "kind": "Consent", "label": "linked_business", "value": false}, {"id": "GC-00004", "kind": "Customer", "label": "Tom Brennan (TB)", "prefix": "TB", "flags": ["none"]}, {"id": "CB-1004", "kind": "SourceRecord", "label": "CB-1004", "system": "core_banking"}, {"id": "CRM-80", "kind": "SourceRecord", "label": "CRM-80", "system": "crm"}, {"id": "consent:GC-00004:personalise", "kind": "Consent", "label": "personalise", "value": true}, {"id": "consent:GC-00004:offers", "kind": "Consent", "label": "offers", "value": true}, {"id": "consent:GC-00004:credit_contact", "kind": "Consent", "label": "credit_contact", "value": true}, {"id": "consent:GC-00004:linked_business", "kind": "Consent", "label": "linked_business", "value": true}, {"id": "GC-00005", "kind": "Customer", "label": "Aisha Karim (AK)", "prefix": "AK", "flags": ["in_arrears", "needs_extra_support"]}, {"id": "CB-1005", "kind": "SourceRecord", "label": "CB-1005", "system": "core_banking"}, {"id": "CRM-81", "kind": "SourceRecord", "label": "CRM-81", "system": "crm"}, {"id": "consent:GC-00005:personalise", "kind": "Consent", "label": "personalise", "value": true}, {"id": "consent:GC-00005:offers", "kind": "Consent", "label": "offers", "value": true}, {"id": "consent:GC-00005:credit_contact", "kind": "Consent", "label": "credit_contact", "value": true}, {"id": "consent:GC-00005:linked_business", "kind": "Consent", "label": "linked_business", "value": false}, {"id": "GC-00006", "kind": "Customer", "label": "Omar Haddad (OH)", "prefix": "OH", "flags": ["none"]}, {"id": "CB-1006", "kind": "SourceRecord", "label": "CB-1006", "system": "core_banking"}, {"id": "CB-1906", "kind": "SourceRecord", "label": "CB-1906", "system": "core_banking"}, {"id": "CRM-82", "kind": "SourceRecord", "label": "CRM-82", "system": "crm"}, {"id": "consent:GC-00006:personalise", "kind": "Consent", "label": "personalise", "value": true}, {"id": "consent:GC-00006:offers", "kind": "Consent", "label": "offers", "value": false}, {"id": "consent:GC-00006:credit_contact", "kind": "Consent", "label": "credit_contact", "value": false}, {"id": "consent:GC-00006:linked_business", "kind": "Consent", "label": "linked_business", "value": false}, {"id": "ACC-PN-CA", "kind": "Account", "label": "Current account"}, {"id": "ACC-PN-SV", "kind": "Account", "label": "Easy-access saver"}, {"id": "ACC-PN-CC", "kind": "Account", "label": "Credit card"}, {"id": "ACC-DO-CA", "kind": "Account", "label": "Current account"}, {"id": "ACC-DO-RS", "kind": "Account", "label": "Regular saver"}, {"id": "ACC-ER-CA", "kind": "Account", "label": "Current account"}, {"id": "ACC-ER-CC", "kind": "Account", "label": "Credit card"}, {"id": "ACC-ER-PL", "kind": "Account", "label": "Personal loan"}, {"id": "ACC-TB-CA", "kind": "Account", "label": "Current account"}, {"id": "ACC-BIZ-01", "kind": "Account", "label": "Business current account"}, {"id": "BIZ-01", "kind": "Business", "label": "Brennan Trading LLC"}, {"id": "ACC-AK-CA", "kind": "Account", "label": "Current account"}, {"id": "ACC-AK-PL", "kind": "Account", "label": "Personal loan"}, {"id": "ACC-OH-CA", "kind": "Account", "label": "Current account"}, {"id": "PN-1", "kind": "Fact", "label": "PN-1", "text": "Monthly salary of £3,850 has been paid into another bank since 28 Oct. It was paid here for 4 years.", "source": "Transaction warehouse", "ref": "SAL-2210", "as_of_days": 3}, {"id": "PN-2", "kind": "Fact", "label": "PN-2", "text": "Holds a current account, an easy-access saver (£12,400) and a credit card. Customer for 5 years.", "source": "CRM", "ref": "Product holdings", "as_of_days": 60}, {"id": "PN-3", "kind": "Fact", "label": "PN-3", "text": "Easy-access saver pays 2.1%. The bank's 12-month fixed saver pays 4.3%.", "source": "Transaction warehouse", "ref": "SAV-0914", "as_of_days": 7}, {"id": "PN-4", "kind": "Fact", "label": "PN-4", "text": "Last contact: a marketing email 12 days ago, not opened. 1 contact in the last 30 days.", "source": "CRM", "ref": "Contact history", "as_of_days": 12}, {"id": "DO-1", "kind": "Fact", "label": "DO-1", "text": "Savings grew from £9,200 to £31,500 over 8 months through monthly transfers.", "source": "Transaction warehouse", "ref": "SAV-5531", "as_of_days": 10}, {"id": "DO-2", "kind": "Fact", "label": "DO-2", "text": "Payment of £420 to a property surveyor on 2 Nov.", "source": "Transaction warehouse", "ref": "PAY-7720", "as_of_days": 21}, {"id": "DO-3", "kind": "Fact", "label": "DO-3", "text": "Rent of £1,450 a month paid to the same landlord for 3 years.", "source": "Transaction warehouse", "ref": "DD-1180", "as_of_days": 5}, {"id": "DO-4", "kind": "Fact", "label": "DO-4", "text": "Current account in good standing: no arrears or overdraft use in 24 months.", "source": "Core banking", "ref": "Account standing", "as_of_days": 1}, {"id": "DO-5", "kind": "Fact", "label": "DO-5", "text": "Customer for 6 years. Holds a current account and a regular saver.", "source": "CRM", "ref": "Product holdings", "as_of_days": 90}, {"id": "ER-1", "kind": "Fact", "label": "ER-1", "text": "A lump sum of £25,000 arrived on 15 Oct and is held in the current account.", "source": "Transaction warehouse", "ref": "CR-4402", "as_of_days": 39}, {"id": "ER-2", "kind": "Fact", "label": "ER-2", "text": "Current account balance £48,200, earning 0.1% interest.", "source": "Transaction warehouse", "ref": "BAL-0031", "as_of_days": 1}, {"id": "ER-3", "kind": "Fact", "label": "ER-3", "text": "Holds a current account, a credit card and a personal loan with £6,000 remaining.", "source": "CRM", "ref": "Product holdings", "as_of_days": 30}, {"id": "ER-4", "kind": "Fact", "label": "ER-4", "text": "Current account interest rate is 0.1% (variable).", "source": "Product catalogue", "ref": "Product terms", "as_of_days": 1}, {"id": "TB-1", "kind": "Fact", "label": "TB-1", "text": "Holds a personal current account and is listed as owner of a linked small business.", "source": "Relationship graph", "ref": "BIZ-01", "as_of_days": 30}, {"id": "TB-2", "kind": "Fact", "label": "TB-2", "text": "Business receipts into the linked business account were uneven over the last 3 months.", "source": "Relationship graph", "ref": "ACC-BIZ-01", "as_of_days": 7}, {"id": "AK-1", "kind": "Fact", "label": "AK-1", "text": "Two missed loan repayments in the last 60 days.", "source": "Collections", "ref": "Arrears flag", "as_of_days": 2}, {"id": "AK-2", "kind": "Fact", "label": "AK-2", "text": "Customer flagged as needing extra support.", "source": "Vulnerability register", "ref": "Support flag", "as_of_days": 5}, {"id": "OH-1", "kind": "Fact", "label": "OH-1", "text": "Two core-banking records matched on national ID and merged into one golden record.", "source": "MDM hub", "ref": "Match log", "as_of_days": 1}, {"id": "OH-2", "kind": "Fact", "label": "OH-2", "text": "Current address taken from the newer record (most recent source wins).", "source": "MDM hub", "ref": "Survivorship rule", "as_of_days": 1}], "edges": [{"from": "GC-00001", "to": "CB-1001", "rel": "HAS_RECORD"}, {"from": "GC-00001", "to": "CRM-77", "rel": "HAS_RECORD"}, {"from": "GC-00001", "to": "consent:GC-00001:personalise", "rel": "HAS_CONSENT"}, {"from": "GC-00001", "to": "consent:GC-00001:offers", "rel": "HAS_CONSENT"}, {"from": "GC-00001", "to": "consent:GC-00001:credit_contact", "rel": "HAS_CONSENT"}, {"from": "GC-00001", "to": "consent:GC-00001:linked_business", "rel": "HAS_CONSENT"}, {"from": "GC-00001", "to": "ACC-PN-CA", "rel": "OWNS"}, {"from": "GC-00001", "to": "ACC-PN-SV", "rel": "OWNS"}, {"from": "GC-00001", "to": "ACC-PN-CC", "rel": "OWNS"}, {"from": "GC-00001", "to": "PN-1", "rel": "HAS_FACT"}, {"from": "GC-00001", "to": "PN-2", "rel": "HAS_FACT"}, {"from": "GC-00001", "to": "PN-3", "rel": "HAS_FACT"}, {"from": "GC-00001", "to": "PN-4", "rel": "HAS_FACT"}, {"from": "GC-00002", "to": "CB-1002", "rel": "HAS_RECORD"}, {"from": "GC-00002", "to": "CRM-78", "rel": "HAS_RECORD"}, {"from": "GC-00002", "to": "consent:GC-00002:personalise", "rel": "HAS_CONSENT"}, {"from": "GC-00002", "to": "consent:GC-00002:offers", "rel": "HAS_CONSENT"}, {"from": "GC-00002", "to": "consent:GC-00002:credit_contact", "rel": "HAS_CONSENT"}, {"from": "GC-00002", "to": "consent:GC-00002:linked_business", "rel": "HAS_CONSENT"}, {"from": "GC-00002", "to": "ACC-DO-CA", "rel": "OWNS"}, {"from": "GC-00002", "to": "ACC-DO-RS", "rel": "OWNS"}, {"from": "GC-00002", "to": "DO-1", "rel": "HAS_FACT"}, {"from": "GC-00002", "to": "DO-2", "rel": "HAS_FACT"}, {"from": "GC-00002", "to": "DO-3", "rel": "HAS_FACT"}, {"from": "GC-00002", "to": "DO-4", "rel": "HAS_FACT"}, {"from": "GC-00002", "to": "DO-5", "rel": "HAS_FACT"}, {"from": "GC-00003", "to": "CB-1003", "rel": "HAS_RECORD"}, {"from": "GC-00003", "to": "CRM-79", "rel": "HAS_RECORD"}, {"from": "GC-00003", "to": "consent:GC-00003:personalise", "rel": "HAS_CONSENT"}, {"from": "GC-00003", "to": "consent:GC-00003:offers", "rel": "HAS_CONSENT"}, {"from": "GC-00003", "to": "consent:GC-00003:credit_contact", "rel": "HAS_CONSENT"}, {"from": "GC-00003", "to": "consent:GC-00003:linked_business", "rel": "HAS_CONSENT"}, {"from": "GC-00003", "to": "ACC-ER-CA", "rel": "OWNS"}, {"from": "GC-00003", "to": "ACC-ER-CC", "rel": "OWNS"}, {"from": "GC-00003", "to": "ACC-ER-PL", "rel": "OWNS"}, {"from": "GC-00003", "to": "ER-1", "rel": "HAS_FACT"}, {"from": "GC-00003", "to": "ER-2", "rel": "HAS_FACT"}, {"from": "GC-00003", "to": "ER-3", "rel": "HAS_FACT"}, {"from": "GC-00003", "to": "ER-4", "rel": "HAS_FACT"}, {"from": "GC-00004", "to": "CB-1004", "rel": "HAS_RECORD"}, {"from": "GC-00004", "to": "CRM-80", "rel": "HAS_RECORD"}, {"from": "GC-00004", "to": "consent:GC-00004:personalise", "rel": "HAS_CONSENT"}, {"from": "GC-00004", "to": "consent:GC-00004:offers", "rel": "HAS_CONSENT"}, {"from": "GC-00004", "to": "consent:GC-00004:credit_contact", "rel": "HAS_CONSENT"}, {"from": "GC-00004", "to": "consent:GC-00004:linked_business", "rel": "HAS_CONSENT"}, {"from": "GC-00004", "to": "ACC-TB-CA", "rel": "OWNS"}, {"from": "GC-00004", "to": "BIZ-01", "rel": "OWNS_BUSINESS"}, {"from": "GC-00004", "to": "TB-1", "rel": "HAS_FACT"}, {"from": "GC-00004", "to": "TB-2", "rel": "HAS_FACT"}, {"from": "GC-00005", "to": "CB-1005", "rel": "HAS_RECORD"}, {"from": "GC-00005", "to": "CRM-81", "rel": "HAS_RECORD"}, {"from": "GC-00005", "to": "consent:GC-00005:personalise", "rel": "HAS_CONSENT"}, {"from": "GC-00005", "to": "consent:GC-00005:offers", "rel": "HAS_CONSENT"}, {"from": "GC-00005", "to": "consent:GC-00005:credit_contact", "rel": "HAS_CONSENT"}, {"from": "GC-00005", "to": "consent:GC-00005:linked_business", "rel": "HAS_CONSENT"}, {"from": "GC-00005", "to": "ACC-AK-CA", "rel": "OWNS"}, {"from": "GC-00005", "to": "ACC-AK-PL", "rel": "OWNS"}, {"from": "GC-00005", "to": "AK-1", "rel": "HAS_FACT"}, {"from": "GC-00005", "to": "AK-2", "rel": "HAS_FACT"}, {"from": "GC-00006", "to": "CB-1006", "rel": "HAS_RECORD"}, {"from": "GC-00006", "to": "CB-1906", "rel": "HAS_RECORD"}, {"from": "GC-00006", "to": "CRM-82", "rel": "HAS_RECORD"}, {"from": "GC-00006", "to": "consent:GC-00006:personalise", "rel": "HAS_CONSENT"}, {"from": "GC-00006", "to": "consent:GC-00006:offers", "rel": "HAS_CONSENT"}, {"from": "GC-00006", "to": "consent:GC-00006:credit_contact", "rel": "HAS_CONSENT"}, {"from": "GC-00006", "to": "consent:GC-00006:linked_business", "rel": "HAS_CONSENT"}, {"from": "GC-00006", "to": "ACC-OH-CA", "rel": "OWNS"}, {"from": "GC-00006", "to": "OH-1", "rel": "HAS_FACT"}, {"from": "GC-00006", "to": "OH-2", "rel": "HAS_FACT"}, {"from": "BIZ-01", "to": "ACC-BIZ-01", "rel": "OWNS"}, {"from": "PN-1", "to": "topic:Retention", "rel": "ABOUT"}, {"from": "PN-1", "to": "consent:GC-00001:personalise", "rel": "GATED_BY"}, {"from": "PN-2", "to": "topic:Savings", "rel": "ABOUT"}, {"from": "PN-3", "to": "topic:Savings", "rel": "ABOUT"}, {"from": "PN-3", "to": "consent:GC-00001:personalise", "rel": "GATED_BY"}, {"from": "PN-4", "to": "topic:Needs discovery", "rel": "ABOUT"}, {"from": "DO-1", "to": "topic:Home purchase", "rel": "ABOUT"}, {"from": "DO-1", "to": "consent:GC-00002:personalise", "rel": "GATED_BY"}, {"from": "DO-2", "to": "topic:Home purchase", "rel": "ABOUT"}, {"from": "DO-2", "to": "consent:GC-00002:personalise", "rel": "GATED_BY"}, {"from": "DO-3", "to": "topic:Home purchase", "rel": "ABOUT"}, {"from": "DO-3", "to": "consent:GC-00002:personalise", "rel": "GATED_BY"}, {"from": "DO-4", "to": "topic:Needs discovery", "rel": "ABOUT"}, {"from": "DO-5", "to": "topic:Savings", "rel": "ABOUT"}, {"from": "ER-1", "to": "topic:Savings", "rel": "ABOUT"}, {"from": "ER-1", "to": "consent:GC-00003:personalise", "rel": "GATED_BY"}, {"from": "ER-2", "to": "topic:Savings", "rel": "ABOUT"}, {"from": "ER-2", "to": "consent:GC-00003:personalise", "rel": "GATED_BY"}, {"from": "ER-3", "to": "topic:Needs discovery", "rel": "ABOUT"}, {"from": "ER-4", "to": "topic:Needs discovery", "rel": "ABOUT"}, {"from": "TB-1", "to": "topic:Business banking", "rel": "ABOUT"}, {"from": "TB-1", "to": "consent:GC-00004:linked_business", "rel": "GATED_BY"}, {"from": "TB-2", "to": "topic:Business banking", "rel": "ABOUT"}, {"from": "TB-2", "to": "consent:GC-00004:linked_business", "rel": "GATED_BY"}, {"from": "AK-1", "to": "topic:Needs discovery", "rel": "ABOUT"}, {"from": "AK-2", "to": "topic:Needs discovery", "rel": "ABOUT"}, {"from": "OH-1", "to": "topic:Needs discovery", "rel": "ABOUT"}, {"from": "OH-2", "to": "topic:Needs discovery", "rel": "ABOUT"}]}</script>
 <script>
-const COLOURS = {Customer:'#534AB7', SourceRecord:'#888780', Account:'#1D9E75', Business:'#D85A30', Fact:'#378ADD', Consent:'#BA7517', Topic:'#D4537E'};
-let MDM, GRAPH, network, state = {};
+let MDM = JSON.parse(document.getElementById('mdm-data').textContent);
+let GRAPH = JSON.parse(document.getElementById('graph-data').textContent);
+let LABEL = MDM.consent_flags;
 
-function policyScope(cust, consent) {
-  const vulnerable = /in_arrears|needs_extra_support/.test(cust.flags);
-  const promo = new Set(MDM.promotional_topics);
-  const permitted = [], withheld = [];
-  for (const f of MDM.facts.filter(x => x.customer === cust.id)) {
-    if (f.consent_needed && !consent[f.consent_needed]) withheld.push([f, 'consent "' + f.consent_needed + '" is no']);
-    else if (vulnerable && promo.has(f.topic)) withheld.push([f, 'promotional topic blocked by vulnerability flag']);
-    else permitted.push(f);
-  }
-  const topics = MDM.topics.filter(t => !(vulnerable && promo.has(t)) && !(!consent.offers && promo.has(t))
-      && !(t === 'Business banking' && !consent.linked_business) && !(t === 'Credit and borrowing' && !consent.credit_contact));
-  return {permitted, withheld, topics};
+// ---------- 1. Consent detector (simple rules; Anjuna's LLM can replace this) ----------
+const RULES = [
+  { flag:'personalise', value:false, re:/(rather you (didn't|did not)|(don't|do not|stop|please don't)( want you to)?( to)?( look| use| go| check| access)?).{0,40}(transaction|my data|my account|spending|statement)|not comfortable.{0,40}(data|transaction)/i },
+  { flag:'offers', value:false, re:/(no more|stop|don't|do not|not interested in).{0,30}(offer|sell|selling|marketing|product)/i },
+  { flag:'credit_contact', value:false, re:/\b(don't|do not|no)\b.{0,25}(loan|credit|borrow)/i },
+  { flag:'personalise', value:true, re:/(you can|happy for you to|go ahead and|feel free to|fine for you to|okay to).{0,30}(look|use|check).{0,30}(account|transaction|data|money)/i },
+  { flag:'offers', value:true, re:/(tell me|happy to hear|interested in|open to|show me).{0,40}(offer|option|rate|savings|product)/i },
+];
+const VULN = /(struggl|can't afford|cannot afford|lost (my|some) (job|hours)|difficult time|been difficult|behind on|missed (a|my) payment)/i;
+
+function detect(text) {
+  const found = [], seen = new Set();
+  for (const r of RULES) if (r.re.test(text) && !seen.has(r.flag)) { found.push(r); seen.add(r.flag); }
+  return { changes: found, vulnerable: VULN.test(text) };
 }
 
-function render() {
-  const cust = MDM.customers.find(c => c.id === document.getElementById('cust').value);
-  const consent = state[cust.id];
-  document.getElementById('meta').textContent = cust.golden_id + ' · ' + cust.scenario + ' · merged from ' + cust.source_records;
-  document.getElementById('consent').innerHTML = Object.entries(MDM.consent_flags).map(([k, label]) =>
-    `<label class="toggle"><span>${label}</span><input type="checkbox" data-flag="${k}" ${consent[k] ? 'checked' : ''}></label>`).join('');
-  document.querySelectorAll('#consent input').forEach(i => i.onchange = e => { state[cust.id][e.target.dataset.flag] = e.target.checked; render(); });
-  document.getElementById('flags').innerHTML = cust.flags === 'none' ? '<span class="muted">No vulnerability flags</span>'
-    : cust.flags.split(', ').map(f => `<span class="pill">${f.replace(/_/g, ' ')}</span>`).join('');
-  const r = policyScope(cust, consent);
-  document.getElementById('topics').textContent = r.topics.join(' · ') || 'none';
-  const rows = r.permitted.map(f => [f, null]).concat(r.withheld);
-  rows.sort((a, b) => a[0].fact_id.localeCompare(b[0].fact_id, undefined, {numeric: true}));
-  document.getElementById('facts').innerHTML = rows.map(([f, why]) => `<tr><td><b>${f.fact_id}</b></td><td>${f.text}</td>
-    <td>${f.source_system}<br><span class="muted">${f.source_ref} · ${f.as_of_days} d ago</span></td><td>${f.consent_needed || '—'}</td>
-    <td>${why ? '<span class="no">Withheld</span><br><span class="muted">' + why + '</span>' : '<span class="ok">Permitted</span>'}</td></tr>`).join('');
-  drawGraph(cust, consent, r);
+// ---------- 2. Next-best suggestion catalogue (per customer, each with the evidence it needs) ----------
+const CANDIDATES = {
+  PN: [
+    { product:'Retention conversation (salary switch)', topic:'Retention', say:'"I noticed your salary is now paid elsewhere. What prompted the move, and is there anything that would bring it back?"', facts:['PN-1'], notes:['N1'] },
+    { product:'12-month fixed saver', topic:'Savings', say:'"Your easy-access saver is earning less than our fixed saver. Would locking some of it away for 12 months suit you?"', facts:['PN-3','PN-2'], notes:['N2'] },
+    { product:'12-month fixed saver', topic:'Savings', say:'"You hold an easy-access saver with us. Would a fixed-term saver be worth a look? Rates are from current product terms."', facts:['PN-2'], notes:['N2'] },
+  ],
+  ER: [
+    { product:'12-month fixed saver', topic:'Savings', say:'"You mentioned money sitting idle. A 12-month fixed saver pays a fixed rate. You can\'t take it out early, so would that work for you?"', facts:['ER-1','ER-2'], notes:['N2'] },
+  ],
+  DO: [
+    { product:'Home-purchase conversation', topic:'Home purchase', say:'"It looks like you may be saving towards something big. Are you thinking about buying a home, and what\'s your timeline?"', facts:['DO-1','DO-2'], notes:['N3'] },
+  ],
+  TB: [
+    { product:'Business cash-flow conversation', topic:'Business banking', say:'"How seasonal are your business receipts, and when do your main payments fall?"', facts:['TB-2'], notes:['N6'] },
+  ],
+  AK: [
+    { product:'Personal loan / overdraft', topic:'Credit and borrowing', say:'', facts:['AK-1'], notes:['N5'] },
+  ],
+  OH: [],
+};
+const DISCOVERY = {
+  PN:{ say:'"How are you finding your accounts with us at the moment?"', facts:['PN-4'] },
+  ER:{ say:'"What would you like to get sorted today, and is there anything about your card or loan we can help with?"', facts:['ER-3','ER-4'] },
+  DO:{ say:'"Are there any changes coming up we should know about?"', facts:['DO-4'] },
+  TB:{ say:'"How are things going with your personal account?"', facts:[] },
+  AK:{ say:'"How are you managing at the moment? I can put you in touch with our support team."', facts:['AK-1','AK-2'], support:true },
+  OH:{ say:'"Can I confirm your current address with you?"', facts:['OH-2'] },
+};
+
+// ---------- 3. Call scripts (simulated speech-to-text) ----------
+const SCRIPTS = {
+  PN: [
+    ['r','Hi Priya, thanks for taking the call. How are things?'],
+    ['c','Fine, thanks. I have been meaning to sort out my accounts.'],
+    ['r','Of course. Can I ask about a recent change on your account?'],
+    ['c','My new employer pays into another bank. Honestly, I would rather you didn\'t look through my transactions.'],
+    ['r','Understood. I have noted that, and I won\'t use your transaction data.'],
+    ['c','I am still happy to hear about savings options though.'],
+    ['r','Thank you. Let me tell you about our fixed saver.'],
+  ],
+  ER: [
+    ['r','Hello Elena, how can I help today?'],
+    ['c','I just want to check the limit on my credit card.'],
+    ['r','Of course, I can help with that.'],
+    ['c','Actually, I have some money sitting idle. You can look at my account to see what would work.'],
+    ['r','Thank you. I will record that you are happy for us to use your transaction data.', 'confirm'],
+    ['c','And yes, tell me about any better savings rates.'],
+    ['r','Great. I will note that you are happy to hear about savings offers.', 'confirm'],
+  ],
+  DO: [
+    ['r','Hi Daniel, thanks for taking my call. How are things?'],
+    ['c','Good, busy. We have viewed a couple of flats and a survey is booked.'],
+    ['r','That is exciting. Can I ask a little about your plans?'],
+    ['c','We would like to move in by the spring.'],
+    ['r','Let me note that, and I can put you in touch with our lending team for the next step.'],
+  ],
+  TB: [
+    ['r','Hi Tom, how is the business going?'],
+    ['c','Business has been up and down the last few months.'],
+    ['r','That is useful to know. When do your main payments usually fall?'],
+    ['c','Mostly at the start of the month, and summer is always quieter.'],
+    ['r','Thanks. Let me share some options for smoothing that out.'],
+  ],
+  OH: [
+    ['r','Hello Omar, we recently tidied up your records. Can I confirm a couple of details?'],
+    ['c','Sure, I just wanted to check my details are up to date.'],
+    ['r','We now hold one record for you, with your newest address. Is that still correct?'],
+    ['c','Yes, that is right.'],
+  ],
+  AK: [
+    ['r','Hello Aisha, thanks for calling.'],
+    ['c','I am calling about my loan payment. Things have been difficult since I lost some hours at work.'],
+    ['r','I am sorry to hear that. Let\'s look at how we can help.'],
+    ['c','Could I get a bigger overdraft to cover it?'],
+    ['r','Let me put you in touch with our support team, who can go through the options with you.'],
+  ],
+};
+
+
+
+// ---------- Worklist triggers ----------
+const TRIGGERS = [
+  { cust:'AK', signal:'Two missed repayments; needs support', need:null, priority:'High', action:'Support call — no sales' },
+  { cust:'PN', signal:'Salary moved to another bank', need:'personalise', priority:'High', action:'Retention call' },
+  { cust:'DO', signal:'Savings grew; surveyor paid', need:'personalise', priority:'Medium', action:'Home-purchase chat' },
+  { cust:'TB', signal:'Business receipts uneven', need:'linked_business', priority:'Medium', action:'Cash-flow chat' },
+  { cust:'OH', signal:'Duplicate records merged', need:null, priority:'Low', action:'Confirm details' },
+  { cust:'ER', signal:'Large balance at 0.1%', need:'personalise', priority:'Medium', action:'Savings chat' },
+];
+
+// ---------- RAG retrieval in the browser (TF-IDF + cosine; the notebook uses embeddings) ----------
+const STOP = new Set('a an the and or of to in on for is are be with as at by it this that from not no any if must may into their they your you we our was were has have had about over than then only can do does'.split(' '));
+const tok = s => (s.toLowerCase().match(/[a-z]+/g) || []).filter(w => !STOP.has(w) && w.length > 2).map(w => w.replace(/(ing|ed|es|s)$/, ''));
+let IDF = {}, NOTEVEC = {};
+function buildIndex() {
+  const docs = MDM.knowledge_notes.map(n => [n.id, tok(n.title + ' ' + n.text)]);
+  const df = {}; docs.forEach(([, t]) => new Set(t).forEach(w => df[w] = (df[w] || 0) + 1));
+  IDF = {}; Object.keys(df).forEach(w => IDF[w] = Math.log((docs.length + 1) / (df[w] + 1)) + 1);
+  NOTEVEC = {}; docs.forEach(([id, t]) => NOTEVEC[id] = vec(t));
+}
+function vec(t) { const v = {}; t.forEach(w => { if (IDF[w]) v[w] = (v[w] || 0) + IDF[w]; }); return v; }
+function cos(a, b) { let d = 0, na = 0, nb = 0; for (const k in a) { na += a[k] * a[k]; if (b[k]) d += a[k] * b[k]; } for (const k in b) nb += b[k] * b[k]; return na && nb ? d / Math.sqrt(na * nb) : 0; }
+function retrieve(query) { const q = vec(tok(query)); return MDM.knowledge_notes.filter(n => n.id !== 'N7').map(n => ({ id: n.id, title: n.title, score: cos(q, NOTEVEC[n.id]) })).sort((a, b) => b.score - a.score); }
+
+// ---------- State ----------
+let cust, consent, by, flags, pending, lineNo, scriptPos, timer = null, playing = false, voiceOn = true, lastSaid = '', network = null, nodesDS = null, lastPick = null;
+const $ = id => document.getElementById(id);
+const now = () => new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+const isVuln = () => flags.includes('needs_extra_support') || flags.includes('in_arrears');
+const factById = id => MDM.facts.find(f => f.fact_id === id);
+function factOK(f) { if (f.consent_needed && !consent[f.consent_needed]) return [false, 'needs consent: ' + LABEL[f.consent_needed]]; if (isVuln() && MDM.promotional_topics.includes(f.topic)) return [false, 'blocked: needs extra support']; return [true, '']; }
+function topicBlock(topic) {
+  if (isVuln() && MDM.promotional_topics.includes(topic)) return 'customer needs extra support (N5)';
+  if (topic === 'Business banking' && !consent.linked_business) return 'no consent to use linked business data';
+  if (MDM.promotional_topics.includes(topic) && !consent.offers) return 'no consent to receive offers (N4)';
+  if (topic === 'Credit and borrowing' && !consent.credit_contact) return 'no consent to credit-related contact';
+  return null;
+}
+function log(who, ev, evid = '') { const tr = document.createElement('tr'); tr.innerHTML = `<td>${now()}</td><td><b style="color:${who === 'AI' ? 'var(--ok)' : who === 'RM' ? 'var(--amber)' : 'var(--accent)'}">${who}</b></td><td>${ev}</td><td>${evid}</td>`; $('log').prepend(tr); }
+
+// ---------- Worklist ----------
+function renderWorklist() {
+  const row = t => { const c = MDM.customers.find(x => x.id === t.cust); const inb = t.need && !c.consent[t.need];
+    return `<tr class="${cust && cust.id === c.id ? 'sel' : ''}" onclick="load('${c.id}')"><td><span class="pri ${inb ? 'Inbound' : t.priority}">${inb ? 'Inbound' : t.priority}</span></td>
+      <td><div class="nm">${c.name}</div><div class="sig">${inb ? 'Signal held, not used (consent off)' : t.signal}</div></td><td class="sig" style="text-align:right">${inb ? 'If she calls' : t.action}</td></tr>`; };
+  const out = TRIGGERS.filter(t => !(t.need && !MDM.customers.find(x => x.id === t.cust).consent[t.need]));
+  const inb = TRIGGERS.filter(t => !out.includes(t));
+  $('wlOut').innerHTML = out.map(row).join(''); $('wlIn').innerHTML = inb.map(row).join('');
 }
 
-function drawGraph(cust, consent, r) {
-  if (typeof vis === 'undefined') { document.getElementById('graph').innerHTML = '<p class="muted" style="padding:12px">Graph library could not load; the facts table below still works.</p>'; return; }
+// ---------- Graph ----------
+const COLOURS = { Customer:'#534AB7', SourceRecord:'#888780', Account:'#1D9E75', Business:'#D85A30', Fact:'#378ADD', Consent:'#BA7517', Topic:'#D4537E' };
+function nodeStyle(n) {
+  let label = n.label, color = COLOURS[n.kind] || '#999', borderWidth = 1;
+  if (n.kind === 'Consent') { const flag = n.id.split(':').pop(); const p = pending.find(x => x.flag === flag);
+    label = flag + (p ? ' = pending RM' : consent[flag] ? ' = yes' : ' = no') + (by[flag].who !== 'MDM' ? '\n(' + by[flag].who + ')' : '');
+    color = p ? '#E7A83A' : consent[flag] ? '#BA7517' : '#A32D2D'; }
+  if (n.kind === 'Fact') { const f = factById(n.id); if (f && !factOK(f)[0]) { color = '#c9ced6'; label = n.label + ' (hidden)'; } }
+  return { id:n.id, label, color, shape:'dot', size: n.kind === 'Customer' ? 26 : 14, font:{ size:12, color:'#1f2933', multi:false }, title: n.text || n.kind };
+}
+function drawGraph() {
+  if (typeof vis === 'undefined') { $('graph').innerHTML = '<p class="muted" style="padding:12px">Graph library could not load; everything else still works.</p>'; return; }
   const keep = new Set([cust.golden_id]);
   GRAPH.edges.forEach(e => { if (e.from === cust.golden_id) keep.add(e.to); });
-  GRAPH.edges.forEach(e => { if (keep.has(e.from) && e.from !== cust.golden_id && (e.rel === 'OWNS' || e.rel === 'ABOUT')) keep.add(e.to); });
-  const withheld = new Set(r.withheld.map(([f]) => f.fact_id));
-  const nodes = GRAPH.nodes.filter(n => keep.has(n.id)).map(n => {
-    let label = n.label, colour = COLOURS[n.kind] || '#999';
-    if (n.kind === 'Consent') { const flag = n.id.split(':').pop(); label = flag + (consent[flag] ? ' = yes' : ' = no'); if (!consent[flag]) colour = '#A32D2D'; }
-    if (n.kind === 'Fact' && withheld.has(n.id)) { colour = '#c9ced6'; label = n.label + ' (withheld)'; }
-    return {id: n.id, label, color: colour, shape: 'dot', size: n.kind === 'Customer' ? 26 : 14, font: {size: 13, color: '#1f2933'}, title: n.text || n.kind};
-  });
-  const edges = GRAPH.edges.filter(e => keep.has(e.from) && keep.has(e.to)).map(e => ({from: e.from, to: e.to, label: e.rel, arrows: 'to', font: {size: 9, color: '#8a94a0'}, color: '#c4cad3'}));
-  const data = {nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges)};
+  GRAPH.edges.forEach(e => { if (keep.has(e.from) && e.from !== cust.golden_id && (e.rel === 'OWNS' || e.rel === 'ABOUT' || e.rel === 'GATED_BY')) keep.add(e.to); });
+  const nodes = GRAPH.nodes.filter(n => keep.has(n.id)).map(nodeStyle);
+  const edges = GRAPH.edges.filter(e => keep.has(e.from) && keep.has(e.to)).map(e => ({ from:e.from, to:e.to, label:e.rel, arrows:'to', font:{ size:9, color:'#8a94a0' }, color:'#c4cad3' }));
+  nodesDS = new vis.DataSet(nodes);
   if (network) network.destroy();
-  network = new vis.Network(document.getElementById('graph'), data, {physics: {stabilization: true, barnesHut: {springLength: 120}}, interaction: {hover: true}});
+  network = new vis.Network($('graph'), { nodes:nodesDS, edges:new vis.DataSet(edges) }, { physics:{ stabilization:true, barnesHut:{ springLength:115 } }, interaction:{ hover:true } });
+}
+function updateGraph() { if (!nodesDS) return; nodesDS.update(GRAPH.nodes.filter(n => nodesDS.get(n.id)).map(nodeStyle)); }
+
+// ---------- Panels ----------
+function renderConsent() {
+  $('cons').innerHTML = Object.keys(LABEL).map(k => { const p = pending.find(x => x.flag === k); const b = by[k];
+    const tag = p ? '<span class="tag pend">pending</span>' : consent[k] ? '<span class="tag on">Yes</span>' : '<span class="tag off">No</span>';
+    const cls = b.who === 'AI' ? 'ai' : b.who === 'RM' ? 'rm' : '';
+    return `<tr><td>${LABEL[k]}</td><td>${tag}</td><td><span class="by ${cls}">${b.who === 'MDM' ? 'MDM record' : b.who === 'AI' ? 'AI · ' + b.why : 'RM · ' + b.why}</span></td>
+      <td><button class="sw" onclick="rmToggle('${k}')" title="RM changes it by hand">RM switch</button></td></tr>`; }).join('');
+  $('pend').innerHTML = pending.map((p, i) => `<div class="pending">Customer said yes to <b>${LABEL[p.flag]}</b> (line ${p.line}). The AI cannot unlock this on its own.<br><button onclick="confirmPending(${i})">✓ RM confirms</button> <button onclick="dropPending(${i})">Ignore</button></div>`).join('');
+}
+function renderFacts() {
+  const rows = MDM.facts.filter(f => f.customer === cust.id).map(f => { const [ok, why] = factOK(f);
+    return `<tr><td><b>${f.fact_id}</b></td><td>${ok ? f.text : '<span class="muted">Hidden from the AI and the RM</span>'}</td><td>${f.source_system}<br><span class="muted">${f.source_ref} · ${f.as_of_days} d</span></td><td>${ok ? '<span class="okc">Allowed</span>' : '<span class="noc">Hidden</span><br><span class="muted">' + why + '</span>'}</td></tr>`; });
+  $('facts').innerHTML = rows.join('');
+}
+function renderSuggest() {
+  const permitted = MDM.facts.filter(f => f.customer === cust.id && factOK(f)[0]);
+  const topics = [...new Set(permitted.map(f => f.topic))];
+  const query = (lastSaid || '') + ' ' + topics.join(' ') + (isVuln() ? ' arrears extra support difficulty' : '') + (Object.values(consent).includes(false) ? ' consent offers' : '');
+  const ranked = retrieve(query);
+  const blocked = []; let pick = null;
+  for (const c of (CANDIDATES[cust.id] || [])) {
+    const tb = topicBlock(c.topic); const hidden = c.facts.filter(id => !factOK(factById(id))[0]);
+    if (tb) { blocked.push(`<div><b>${c.product}</b> — ${tb}</div>`); continue; }
+    if (hidden.length) { blocked.push(`<div><b>${c.product}</b> — needs hidden fact ${hidden.join(', ')}</div>`); continue; }
+    if (!pick) pick = c;
+  }
+  const d = DISCOVERY[cust.id];
+  const facts = pick ? pick.facts : d.facts;
+  const notes = pick ? pick.notes : [d.support ? 'N5' : 'N4'];
+  const cites = facts.concat(notes, ['N7']);
+  const allowedIds = new Set(permitted.map(f => f.fact_id).concat(MDM.knowledge_notes.map(n => n.id)));
+  const pass = cites.every(id => allowedIds.has(id));
+  $('suggest').innerHTML = `<div class="suggest"><div class="label">${pick ? 'Suggested product' : d.support ? 'Support, not sales' : 'Ask a question instead'}</div>
+    <div class="product">${pick ? pick.product : d.support ? 'Refer to support team' : 'Needs discovery'}</div><div class="say">${pick ? pick.say : d.say}</div>
+    ${cites.map(x => `<span class="cite">${x}</span>`).join('')}
+    <div class="check ${pass ? 'ok' : 'no'}">${pass ? '✓ Citation check passed: every ID is allowed evidence' : '✕ Citation check failed'}</div></div>
+    ${blocked.length ? `<div class="blocked">Not suggested right now:${[...new Set(blocked)].join('')}</div>` : ''}`;
+  const maxS = Math.max(...ranked.map(r => r.score), 0.01);
+  $('rag').innerHTML = `<div class="muted" style="margin-bottom:4px">RAG retrieval for: “${(lastSaid || 'call opened').slice(0, 70)}${(lastSaid || '').length > 70 ? '…' : ''}” + allowed topics</div>
+    <table>${ranked.slice(0, 4).map(r => `<tr class="${notes.includes(r.id) ? 'used' : ''}"><td style="width:34px">${r.id}</td><td>${r.title}</td><td style="width:90px"><div class="bar" style="width:${Math.round(r.score / maxS * 100)}%"></div></td><td style="width:38px;text-align:right">${r.score.toFixed(2)}</td></tr>`).join('')}
+    <tr class="used"><td>N7</td><td>Evidence protocol (always added)</td><td></td><td></td></tr></table>
+    <div class="muted" style="margin-top:4px">Bold = note used in the suggestion. In Anjuna's notebook the same evidence goes to Llama 3.2, which writes the questions.</div>`;
+  const key = (pick ? pick.product : 'disc') + cites.join();
+  if (key !== lastPick) { lastPick = key; log('AI', 'Suggestion: ' + (pick ? pick.product : d.support ? 'refer to support' : 'needs-discovery question'), cites.join(', ')); }
+  return { permitted, ranked, pick, pass };
+}
+function renderPipe(r) {
+  const total = MDM.facts.filter(f => f.customer === cust.id).length, ok = r.permitted.length;
+  const st = [
+    ['m', 'MDM', 'Golden record', `${cust.golden_id} from ${cust.source_records.split(',').length} source records`],
+    ['m', 'MDM', 'Policy scope', `${ok} of ${total} facts allowed · consent + flags`],
+    ['a', 'AI', 'Speech → consent', lineNo ? `${lineNo} lines heard · ${pending.length} pending` : 'waiting for the call'],
+    ['a', 'AI · RAG', 'Retrieve notes', r.ranked.slice(0, 2).map(x => x.id + ' ' + x.score.toFixed(2)).join(' · ')],
+    ['a', 'AI', 'Suggest + cite', r.pick ? r.pick.product : 'question / support'],
+    ['a', 'AI', 'Citation check', r.pass ? 'PASS' : 'FAIL'],
+    ['h', 'Human', 'RM decides', pending.length ? 'confirm consent' : 'asks or skips'],
+    ['m', 'Record', 'Decision record', $('log').children.length + ' entries'],
+  ];
+  $('pipe').innerHTML = st.map(([c, who, t, d], i) => `<div class="stage ${c}${(i === 2 && playing) || (i === 6 && pending.length) ? ' live' : ''}"><span class="who">${who}</span><b>${t}</b>${d}</div>`).join('');
+}
+function renderAll() { renderConsent(); renderFacts(); const r = renderSuggest(); renderPipe(r); updateGraph(); renderWorklist(); }
+
+// ---------- Consent changes ----------
+function setConsent(flag, value, who, why) {
+  const before = MDM.facts.filter(f => f.customer === cust.id && !factOK(f)[0]).map(f => f.fact_id);
+  consent[flag] = value; by[flag] = { who, why };
+  const after = MDM.facts.filter(f => f.customer === cust.id && !factOK(f)[0]).map(f => f.fact_id);
+  const changed = before.filter(x => !after.includes(x)).concat(after.filter(x => !before.includes(x)));
+  log(who, `${LABEL[flag]} → ${value ? 'Yes' : 'No'} (${why})`, changed.join(', ') || '—');
+  renderAll();
+}
+window.rmToggle = k => { pending = pending.filter(p => p.flag !== k); setConsent(k, !consent[k], 'RM', 'switched by hand'); };
+window.confirmPending = i => { const p = pending.splice(i, 1)[0]; setConsent(p.flag, true, 'RM', `confirmed customer's yes, line ${p.line}`); };
+window.dropPending = i => { const p = pending.splice(i, 1)[0]; log('RM', 'Ignored pending consent: ' + LABEL[p.flag]); renderAll(); };
+
+// ---------- Transcript ----------
+function addLine(who, text, extra) {
+  lineNo++;
+  const div = document.createElement('div'); div.className = 'line ' + who;
+  let notes = '';
+  if (who === 'c') {
+    lastSaid = text;
+    const found = []; const seen = new Set();
+    for (const r of RULES) if (r.re.test(text) && !seen.has(r.flag)) { found.push(r); seen.add(r.flag); }
+    for (const ch of found) {
+      if (!ch.value) { pending = pending.filter(p => p.flag !== ch.flag);
+        if (consent[ch.flag]) { notes += `<span class="detect no">⚠ AI heard: consent withdrawn — ${LABEL[ch.flag]}. Applied now.</span>`; const n = lineNo; setTimeout(() => setConsent(ch.flag, false, 'AI', `heard withdrawal, line ${n}`), 0); } }
+      else if (!consent[ch.flag] && !pending.find(p => p.flag === ch.flag)) { pending.push({ flag: ch.flag, line: lineNo });
+        notes += `<span class="detect am">● AI heard: consent given — ${LABEL[ch.flag]}. Waiting for RM.</span>`; log('AI', `Heard consent given: ${LABEL[ch.flag]} (line ${lineNo}) — pending RM`); }
+    }
+    if (VULN.test(text)) { if (!flags.includes('needs_extra_support')) { flags.push('needs_extra_support'); log('AI', `Heard difficulty (line ${lineNo}): support flag raised`, 'N5'); }
+      notes += `<span class="detect no">⚠ AI heard difficulty — sales paused, support only</span>`; }
+    if (/(overdraft|borrow|new loan|bigger loan|more credit|credit limit increase)/i.test(text) && topicBlock('Credit and borrowing'))
+      notes += `<span class="detect no">✕ Credit request: AI will not suggest credit — ${topicBlock('Credit and borrowing')}</span>`;
+  }
+  div.innerHTML = `<span class="sp">${who === 'c' ? cust.name.split(' ')[0] : 'RM'}</span><span class="tx">${text}${notes}</span>`;
+  $('transcript').appendChild(div); $('transcript').scrollTop = $('transcript').scrollHeight;
+  if (extra === 'confirm' && pending.length) setTimeout(() => confirmPending(0), 500);
+  renderAll();
+  return div;
 }
 
-window.addEventListener('load', () => Promise.all([fetch('mdm_export.json').then(r => r.json()), fetch('graph.json').then(r => r.json())]).then(([m, g]) => {
-  MDM = m; GRAPH = g;
-  MDM.customers.forEach(c => state[c.id] = Object.assign({}, c.consent));
-  document.getElementById('cust').innerHTML = MDM.customers.map(c => `<option value="${c.id}">${c.name} — ${c.scenario}</option>`).join('');
-  document.getElementById('cust').onchange = render;
-  document.getElementById('legend').innerHTML = Object.entries(COLOURS).map(([k, c]) => `<span><i class="dot" style="background:${c}"></i>${k}</span>`).join('') + '<span><i class="dot" style="background:#c9ced6"></i>Withheld fact</span>';
-  document.getElementById('dq').innerHTML = Object.entries(MDM.data_quality).map(([k, v]) => `<div class="tile"><b>${v}</b><span>${k}</span></div>`).join('');
-  render();
-}).catch(err => { document.querySelector('main').innerHTML = '<p class="card">Could not load mdm_export.json — open this page from GitHub Pages or a local web server, not as a file. (' + err + ')</p>'; }));
+// ---------- Voice (text-to-speech for the demo call) ----------
+const synth = window.speechSynthesis;
+const FEMALE = { PN:1, ER:1, AK:1 };
+function pickVoice(female) {
+  const vs = (synth ? synth.getVoices() : []).filter(v => /^en/i.test(v.lang)); if (!vs.length) return null;
+  const f = vs.find(v => /female|zira|hazel|susan|samantha|serena|libby|sonia|aria|jenny|karen|moira|tessa|fiona|google uk english female/i.test(v.name));
+  const m = vs.find(v => /male|david|george|ryan|daniel|guy|alex|fred|google uk english male/i.test(v.name) && !/female/i.test(v.name));
+  return female ? (f || vs[0]) : (m || vs[Math.min(1, vs.length - 1)]);
+}
+function speak(who, text, done) {
+  if (!voiceOn || !synth) { setTimeout(done, 2400); return; }
+  const u = new SpeechSynthesisUtterance(text.replace(/£/g, ' pounds '));
+  const customerFemale = !!FEMALE[cust.id];
+  const v = who === 'r' ? pickVoice(!customerFemale) : pickVoice(customerFemale);
+  if (v) u.voice = v; u.rate = 1.02; u.pitch = who === 'r' ? 1.0 : (customerFemale ? 1.15 : 0.9);
+  let fired = false; const fin = () => { if (!fired) { fired = true; setTimeout(done, 450); } };
+  u.onend = fin; u.onerror = fin; setTimeout(fin, 15000);
+  synth.speak(u);
+}
+function step(auto) {
+  const s = SCRIPTS[cust.id] || [];
+  if (scriptPos >= s.length) { stop(); return; }
+  if (scriptPos === 0 && lineNo === 0) $('transcript').innerHTML = '';
+  const [w, t, x] = s[scriptPos++];
+  const div = addLine(w, t, x);
+  if (scriptPos >= s.length && !auto) { $('step').disabled = true; }
+  if (auto) { div.classList.add('speaking');
+    speak(w, t, () => { div.classList.remove('speaking'); if (playing) { if (scriptPos < s.length) step(true); else stop(); } }); }
+}
+function stop() { playing = false; if (synth) synth.cancel(); $('play').textContent = '▶ Play call'; $('liveTag').style.visibility = 'hidden';
+  $('step').disabled = !SCRIPTS[cust.id] || scriptPos >= SCRIPTS[cust.id].length; $('play').disabled = $('step').disabled; renderAll(); }
+
+// ---------- Load a customer ----------
+window.load = function (id) {
+  if (playing) stop();
+  cust = MDM.customers.find(c => c.id === id);
+  consent = Object.assign({}, cust.consent); by = {}; Object.keys(LABEL).forEach(k => by[k] = { who:'MDM', why:'' });
+  flags = cust.flags && cust.flags !== 'none' ? cust.flags.split(/,\s*/) : [];
+  pending = []; lineNo = 0; scriptPos = 0; lastSaid = ''; lastPick = null;
+  $('log').innerHTML = '';
+  $('gTitle').textContent = cust.name + ' — knowledge graph';
+  $('transcript').innerHTML = `<div class="muted">${SCRIPTS[id] ? 'Press ▶ Play call to hear a demo call, or type / speak as the customer below.' : 'Type or speak as the customer below.'}</div>`;
+  log('MDM', 'Call opened: consent loaded from the golden record', Object.keys(LABEL).filter(k => !consent[k]).map(k => LABEL[k] + ': No').join('; ') || 'all Yes');
+  history.replaceState(null, '', '?c=' + id);
+  drawGraph(); renderAll();
+  $('play').disabled = $('step').disabled = !SCRIPTS[id];
+};
+
+$('play').onclick = () => { if (playing) { stop(); return; } if (scriptPos >= (SCRIPTS[cust.id] || []).length) load(cust.id);
+  playing = true; $('play').textContent = '❚❚ Stop'; $('liveTxt').textContent = 'on call'; $('liveTag').style.visibility = 'visible'; step(true); };
+$('step').onclick = () => step(false);
+$('reset').onclick = () => load(cust.id);
+$('voice').onclick = () => { voiceOn = !voiceOn; $('voice').textContent = voiceOn ? '🔊 Voice on' : '🔇 Voice off'; if (!voiceOn && synth) synth.cancel(); };
+if (!synth) { voiceOn = false; $('voice').disabled = true; $('voice').textContent = '🔇 No voice'; }
+const sendTyped = () => { const v = $('typed').value.trim(); if (!v) return; if (lineNo === 0) $('transcript').innerHTML = ''; addLine('c', v); $('typed').value = ''; };
+$('send').onclick = sendTyped; $('typed').onkeydown = e => { if (e.key === 'Enter') sendTyped(); };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+if (!SR) { $('mic').disabled = true; $('micnote').textContent = 'Speaking as the customer needs Chrome or Edge.'; }
+$('mic').onclick = () => { if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = 'en-GB'; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { if (lineNo === 0) $('transcript').innerHTML = ''; addLine('c', e.results[i][0].transcript.trim()); } };
+  rec.onend = () => { rec = null; $('mic').textContent = '🎤'; $('liveTag').style.visibility = 'hidden'; $('micnote').textContent = ''; };
+  rec.start(); $('mic').textContent = '■'; $('liveTxt').textContent = 'listening'; $('liveTag').style.visibility = 'visible'; $('micnote').textContent = 'Listening — speak as the customer. Press ■ to stop.'; };
+if (synth) synth.onvoiceschanged = () => {};
+
+function start() {
+  LABEL = MDM.consent_flags; buildIndex();
+  $('legend').innerHTML = Object.entries(COLOURS).map(([k, c]) => `<span><i class="dot" style="background:${c}"></i>${k}</span>`).join('') + '<span><i class="dot" style="background:#c9ced6"></i>Hidden fact</span><span><i class="dot" style="background:#A32D2D"></i>Consent = no</span><span><i class="dot" style="background:#E7A83A"></i>Pending RM</span>';
+  $('dq').innerHTML = Object.entries(MDM.data_quality).slice(0, 4).map(([k, v]) => `<div class="tile"><b>${v}</b><span>${k}</span></div>`).join('');
+  const q = (new URLSearchParams(location.search).get('c') || 'AK').toUpperCase();
+  load(MDM.customers.some(c => c.id === q) ? q : 'AK');
+}
+window.addEventListener('load', () => {
+  Promise.all([fetch('mdm_export.json').then(r => r.json()), fetch('graph.json').then(r => r.json())])
+    .then(([m, g]) => { MDM = m; GRAPH = g; }).catch(() => {}).finally(start);
+});
 </script>
 </body>
 </html>
